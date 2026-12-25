@@ -4,6 +4,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - Session counts of received, read and refused answers in the settings window. Answer text is never recorded.
@@ -13,10 +15,10 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 - Answers over 4,000 characters are kept and can be read on request instead of being lost.
 - The secret filter needs a value next to a label such as "password". Explanations about passwords and bare years are no longer refused. A password without digits written in plain prose can pass.
-
 - The setup steps say where Skydive keeps its own custom instructions and how to check that it knows them.
 - The app is now called SenseDive everywhere, including the panel title. **Update the Skydive custom instruction** when you upgrade from 0.1.0.
 - New bundle identifier `io.github.mahmutconger.SenseDive`. Mode, voice and speed settings start fresh.
+- The app comes to the front at launch, even when it is opened in the background.
 
 ### Fixed
 
@@ -28,6 +30,12 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 - The display could sleep during a long answer, which stopped speech and cleared the answer.
 - An audio device change could hide the last error message.
 - Uppercase Turkish labels such as "ŞİFRE" bypassed the secret filter.
+
+### Known limits
+
+- Checked live with six typed questions in one Skydive run. All six answers arrived and were read. Delivery right after a Skydive restart, voice commands and longer series are not measured.
+- Full screen support was found by measurement on macOS 27 and has not been checked on macOS 26.
+- Opening the app again while it runs shows the settings window, not the answer field.
 
 ## [0.1.0] - 2026-12-25
 
@@ -47,5 +55,6 @@ First public version. Source only.
 - Verified end to end with a single natural question
 - Long answers, repeated sessions, voice commands and speaker echo are not measured
 
-[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mahmutconger/SenseDive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mahmutconger/SenseDive/releases/tag/v0.1.0
