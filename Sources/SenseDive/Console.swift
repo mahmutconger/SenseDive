@@ -1,6 +1,6 @@
 import AVFoundation
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 
 enum Palette {
     static let green = Color(nsColor: NSColor(name: nil) { appearance in
@@ -18,7 +18,7 @@ private struct Header: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 9) {
-                Text("Duyum").font(.system(size: 32, weight:.bold,design:.rounded))
+                Text("SenseDive").font(.system(size: 32, weight:.bold,design:.rounded))
                 HStack(spacing: 7) {
                     Circle().fill(m.running ? Palette.mint : .white.opacity(0.55)).frame(width: 7,height: 7)
                     Text(m.running ? "Skydive açık" : "Skydive kapalı")
@@ -68,15 +68,16 @@ struct Console: View {
         .sheet(isPresented:$setup) {
             VStack(alignment:.leading,spacing:16) {
                 Text("Skydive ile kullan").font(.title2.bold())
-                Text("1. ChatGPT ayarlarında Skydive’ın özel talimatlarını aç. Aşağıdaki metni mevcut talimatların sonuna bir kez ekle.")
+                Text("1. ChatGPT uygulamasında Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve bu metni sona bir kez ekle. ChatGPT’nin genel özel talimatları Skydive için geçerli olmayabilir.")
                 Text(Model.instructions).font(.callout).lineSpacing(3).textSelection(.enabled)
                     .padding(12).background { RoundedRectangle(cornerRadius:10).fill(Color(nsColor: .controlBackgroundColor)) }
                 Button(copied ? "Talimat kopyalandı" : "Talimatı kopyala") {
                     NSPasteboard.general.clearContents()
                     copied = NSPasteboard.general.setString(Model.instructions, forType:.string)
                 }
-                Text("2. Panel açıkken Skydive’a yazılı bir soru sor. Duyum yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
-                Text("3. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
+                Text("2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir.")
+                Text("3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
+                Text("4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
         }
@@ -99,9 +100,9 @@ struct Console: View {
                     }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Text(m.mode == .audio ? "Duyum yanıtı gizler. Skydive’ın kendi yazısı görünebilir." :
+            Text(m.mode == .audio ? "SenseDive yanıtı gizler. Skydive’ın kendi yazısı görünebilir." :
                     m.mode == .text ? "Gelen yanıt gösterilir. Otomatik ses kapalı." :
-                    "Duyum’a gelen yanıt gösterilir ve otomatik okunur.")
+                    "SenseDive’a gelen yanıt gösterilir ve otomatik okunur.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
@@ -135,24 +136,25 @@ struct Console: View {
     private var reply: some View {
         VStack(alignment:.leading,spacing:8) {
             HStack {
-                Text("Son yanıt").font(.headline)
+                Text(m.showsPrevious ? "Önceki yanıt" : "Son yanıt").font(.headline)
                 if m.session.count > 0 {
                     Text("\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
                 }
                 Spacer()
-                Text(m.status).font(.callout).foregroundStyle(m.problem ? Color.orange : Palette.green)
+                Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
             ScrollView {
                 Text(m.session.visibleText ?? (m.session.last == nil ?
-                    "Skydive, Duyum panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
+                    "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
                 .font(.system(size:14)).lineSpacing(3)
                 .foregroundStyle(m.session.visibleText == nil ? Color.secondary : Color.primary)
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .textSelection(.enabled)
             }.frame(height:63)
+            Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button(action:m.repeatLast) { Label("Tekrar oku",systemImage:"arrow.counterclockwise") }
+                Button(action:m.repeatLast) { Label(m.showsPrevious ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise") }
                     .disabled(m.session.last?.narration.isEmpty != false)
                 if !m.mode.showsBody && m.session.last != nil {
                     Button(m.session.revealed ? "Gizle":"Metni göster",action:m.toggleBody)

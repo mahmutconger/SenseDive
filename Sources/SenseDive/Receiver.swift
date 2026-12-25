@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 
 // The editor owns its text storage even while inactive. Return and the
 // accessibility confirm action share one commit path.
@@ -9,9 +9,10 @@ final class AnswerField: NSTextView {
     var commit: (String) -> Void = { _ in }
     var stopAudio: () -> Void = {}
     var editing: (Bool) -> Void = { _ in }
+    private var age = DraftAge()
 
     func configure() {
-        identifier = NSUserInterfaceItemIdentifier("DuyumAnswer")
+        identifier = NSUserInterfaceItemIdentifier("SenseDiveAnswer")
         setAccessibilityLabel("Yanıt")
         setAccessibilityHelp("Yanıtı buraya yazın, Return ile gönderin.")
         isRichText = false
@@ -26,6 +27,14 @@ final class AnswerField: NSTextView {
         isAutomaticQuoteSubstitutionEnabled = false
         isAutomaticDashSubstitutionEnabled = false
         isContinuousSpellCheckingEnabled = false
+        isGrammarCheckingEnabled = false
+        // Nothing may add to or rewrite an answer while it is being typed.
+        inlinePredictionType = .no
+        writingToolsBehavior = .none
+        isAutomaticTextCompletionEnabled = false
+        isAutomaticLinkDetectionEnabled = false
+        isAutomaticDataDetectionEnabled = false
+        smartInsertDeleteEnabled = false
         font = .systemFont(ofSize: 15)
         textColor = .labelColor
         textContainerInset = NSSize(width:0, height:4)
@@ -38,9 +47,31 @@ final class AnswerField: NSTextView {
         textContainer?.containerSize.height = .greatestFiniteMagnitude
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        guard !selectStaleDraft() else { return }
+        super.mouseDown(with: event)
+    }
+    /// Selects an abandoned draft so the next answer replaces it instead of joining it.
+    /// Nothing is deleted until someone types.
+    @discardableResult func selectStaleDraft() -> Bool {
+        guard !string.isEmpty, age.isStale() else { return false }
+        selectAll(nil)
+        return true
+    }
     override func didChangeText() {
         super.didChangeText()
+        if string.isEmpty { age.cleared() } else { age.edited() }
         editing(!string.isEmpty)
+    }
+    /// Accessibility clients insert Return as text instead of pressing the key.
+    override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
+        guard let replacementString, replacementString.isLoneReturn else {
+            return super.shouldChangeText(in: range, replacementString: replacementString)
+        }
+        // Submitting clears the field, so let the caller finish its edit first.
+        DispatchQueue.main.async { [weak self] in self?.submit() }
+        return false
     }
     override func insertNewline(_ sender:Any?) { submit() }
     override func insertNewlineIgnoringFieldEditor(_ sender:Any?) { submit() }
@@ -66,6 +97,7 @@ final class AnswerField: NSTextView {
     }
     func reset() {
         string = ""
+        age.cleared()
         editing(false)
         setSelectedRange(NSRange(location:0,length:0))
         scrollRangeToVisible(NSRange(location:0,length:0))
@@ -92,8 +124,8 @@ struct ReceiverView: View {
         VStack(spacing: 9) {
             HStack(spacing: 8) {
                 Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.green)
-                Text("Duyum").font(.system(size: 15,weight: .bold))
-                Circle().fill(model.problem ? Color.orange : Palette.green).frame(width: 6,height: 6)
+                Text("SenseDive").font(.system(size: 15,weight: .bold))
+                Circle().fill(model.alert ? Color.orange : Palette.green).frame(width: 6,height: 6)
                 Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if model.speaking {
@@ -102,7 +134,7 @@ struct ReceiverView: View {
                 }
                 Button(action: model.settings) {
                     Image(systemName: "slider.horizontal.3").frame(width: 22,height: 22)
-                }.accessibilityLabel("Duyum ayarları").help("Duyum ayarları")
+                }.accessibilityLabel("SenseDive ayarları").help("SenseDive ayarları")
                 Button(action: model.togglePanel) {
                     Image(systemName: "xmark").frame(width: 20,height: 22)
                 }.accessibilityLabel("Paneli gizle").help("Paneli gizle ve sesi durdur")
@@ -121,7 +153,7 @@ struct ReceiverView: View {
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(.primary.opacity(0.14)))
             if let body = model.session.visibleText {
                 Button(action: model.settings) {
-                    Text(body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                    Text(model.showsPrevious ? "Önceki: \(body)" : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
             } else {
                 Text(model.session.last == nil ? (model.running ? "Skydive açık · " : "") + "Göndermek için Return" : "Yanıt gizli")
@@ -143,6 +175,7 @@ final class ReceiverPanel: NSWindow {
     override func becomeKey() {
         super.becomeKey()
         makeFirstResponder(input)
+        input.selectStaleDraft()
     }
     let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
     private var host: NSHostingView<ReceiverView>!
@@ -150,8 +183,8 @@ final class ReceiverPanel: NSWindow {
     init(model: Model) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 404, height: 92),
                    styleMask: [.borderless], backing: .buffered, defer: false)
-        title = "Duyum"
-        setAccessibilityLabel("Duyum")
+        title = "SenseDive"
+        setAccessibilityLabel("SenseDive")
         level = .floating
         isReleasedWhenClosed = false
         hidesOnDeactivate = false

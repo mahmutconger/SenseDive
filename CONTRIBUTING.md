@@ -11,7 +11,7 @@ Bug reports and pull requests are welcome, in English or Turkish.
 ## Pull requests
 
 - Change one behavior at a time and explain how it could affect answer delivery.
-- Put rules that need no user interface in `DuyumCore` and add tests for them.
+- Put rules that need no user interface in `SenseDiveCore` and add tests for them.
 - Run `./test.sh` and `./build.sh`, and say what you did not test.
 - Do not add screen reading, clipboard monitoring, microphone access or network calls without discussing it in an issue first.
 - Do not log answer text.

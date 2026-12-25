@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 import CoreAudio
 
 @MainActor
@@ -26,11 +26,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.settings = { [weak self] in self?.showSettings() }
         model.togglePanel = { [weak self] in self?.togglePanel() }
         if let meter { verify(meter); return }
+        // The panel exists now, so the app can take its Dock icon and menus.
+        NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
         window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
                           styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
                           backing:.buffered,defer:false)
-        window.title = "Duyum • Ayarlar"
+        window.title = "SenseDive • Ayarlar"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -102,22 +104,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let i = menu.addItem(withTitle:title,action:selector,keyEquivalent:"")
             i.target = self
         }
-        action("Duyum ayarları…",#selector(showSettings))
+        action("SenseDive ayarları…",#selector(showSettings))
         action(m.panelOpen ? "Paneli gizle":"Paneli aç",#selector(togglePanel))
         action("Sesi durdur",#selector(stop))
         action("Yanıtı temizle",#selector(clear))
         menu.addItem(.separator())
-        menu.addItem(withTitle:"Duyum’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        menu.addItem(withTitle:"SenseDive’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
     }
     private func menus() {
         let bar = NSMenu()
         let appMenu = NSMenu()
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
-        appMenu.addItem(withTitle:"Duyum ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
+        appMenu.addItem(withTitle:"SenseDive ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
         appMenu.addItem(withTitle:"Paneli göster / gizle",action:#selector(togglePanel),keyEquivalent:"p").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle:"Duyum’u gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appMenu.addItem(withTitle:"Duyum’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        appMenu.addItem(withTitle:"SenseDive’ı gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:"SenseDive’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let edit = NSMenu(title:"Düzen")
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
         for (title, action, key) in [
@@ -130,8 +132,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         windows.addItem(withTitle:"Pencereyi kapat",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         NSApp.mainMenu = bar
         let tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
-        tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"Duyum")
-        tray.button?.toolTip = "Duyum"
+        tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"SenseDive")
+        tray.button?.toolTip = "SenseDive"
         let menu = NSMenu()
         menu.delegate = self
         tray.menu = menu
@@ -143,10 +145,30 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let sample = "Türkçe yanıt geldi. İki artı iki dört eder."
         field.string = sample
         guard m.session.count == 0, !m.speaking else { exit(1) }
+        // A Return sent through accessibility submits. Line breaks inside an answer do not.
+        let end = NSRange(location: (sample as NSString).length, length: 0)
+        guard field.shouldChangeText(in: end, replacementString: "a\nb") else { exit(1) }
+        let deliver = field.commit
+        var received: [String] = []
+        field.commit = { received.append($0) }
+        field.setSelectedRange(end)
+        field.setAccessibilitySelectedText("\n")
+        // Runs after the submission that the line above queued.
+        DispatchQueue.main.async { [weak self] in
+            guard received == [sample], field.string.isEmpty else {
+                print("FAIL accessibility Return")
+                exit(5)
+            }
+            field.commit = deliver
+            field.string = sample
+            self?.verifySpeech(meter, field, sample)
+        }
+    }
+    private func verifySpeech(_ meter: Meter, _ field: AnswerField, _ sample: String) {
         m.onFinish = { [weak self] ok in
             guard let self, ok, meter.result(), self.m.session.count == 1,
                   self.m.session.visibleText == sample, field.string.isEmpty else { exit(2) }
-            print("PASS Return / field reset / duplicate / local PCM / didFinish")
+            print("PASS Return / accessibility Return / field reset / duplicate / local PCM / didFinish")
             exit(0)
         }
         field.insertNewline(nil)
@@ -157,6 +179,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 let app = NSApplication.shared
 let delegate = App()
-app.setActivationPolicy(delegate.check ? .prohibited : .regular)
+// macOS shows a window over another app in full screen only if the window was
+// created while its app was an accessory. The app becomes regular after that.
+app.setActivationPolicy(delegate.check ? .prohibited : .accessory)
 app.delegate = delegate
 app.run()
