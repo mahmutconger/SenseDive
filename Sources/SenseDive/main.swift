@@ -89,7 +89,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationShouldHandleReopen(_ sender:NSApplication, hasVisibleWindows:Bool) -> Bool {
         guard window != nil else { return true }
-        // An agent often opens the app before it types, so the answer field comes first.
+        // An agent may open the app before it types, so the answer field comes first.
         // A hidden panel stays hidden: someone may have closed it for private work.
         guard m.panelOpen else { showSettings(); return true }
         present()
