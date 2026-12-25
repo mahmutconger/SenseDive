@@ -1,0 +1,162 @@
+import AppKit
+import SwiftUI
+import DuyumCore
+import CoreAudio
+
+@MainActor
+final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    let check = CommandLine.arguments.contains("--verify")
+    private var m: Model!
+    private var receiver: ReceiverPanel!
+    private var window: NSWindow!
+    private var item: NSStatusItem?
+    private var poll: Timer?
+    private var running: Set<pid_t> = []
+    private var outputAddress = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+        mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    private var outputWatch: AudioObjectPropertyListenerBlock?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let meter = check ? Meter() : nil
+        let model = Model(verification: meter)
+        m = model
+        receiver = ReceiverPanel(model: model)
+        model.eraseDraft = { [weak self] in self?.receiver.input.reset() }
+        model.settings = { [weak self] in self?.showSettings() }
+        model.togglePanel = { [weak self] in self?.togglePanel() }
+        if let meter { verify(meter); return }
+        let content = NSHostingView(rootView: Console(m:model))
+        window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
+                          styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
+                          backing:.buffered,defer:false)
+        window.title = "Duyum • Ayarlar"
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = .hidden
+        window.isMovableByWindowBackground = true
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.contentView = content
+        window.center()
+        menus()
+        let nc = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didWakeNotification] {
+            nc.addObserver(self, selector:#selector(updateSky),name:name,object:nil)
+        }
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            nc.addObserver(self, selector:#selector(clear), name:name, object:nil)
+        }
+        DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            Task { @MainActor in self?.m.stop() }
+        }
+        outputWatch = block
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
+        updateSky()
+        // A helper may have launched the app before NSWorkspace sent notifications.
+        poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.updateSky() }
+        }
+        poll?.tolerance = 0.5
+        showSettings()
+        if model.autoShow { present() }
+    }
+
+    @objc private func updateSky() {
+        let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier:"com.openai.sky.dive")
+                       .filter { !$0.isTerminated }.map(\.processIdentifier))
+        guard running != pids else { return }
+        let old = running
+        running = pids
+        m.running = !pids.isEmpty
+        if !old.isEmpty, old.isDisjoint(with:pids) {
+            m.clear()
+            if m.autoShow { hide() }
+        }
+        if !pids.isEmpty, old.isDisjoint(with:pids), m.autoShow { present() }
+    }
+
+    private func present() { receiver.present(); m.panelOpen = true }
+    private func hide() { m.stop(); receiver.hide(); m.panelOpen = false }
+    @objc func togglePanel() { m.panelOpen ? hide() : present() }
+    @objc func stop() { m.stop() }
+    @objc func clear() { m.clear() }
+    @objc func showSettings() {
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+    }
+    func applicationShouldHandleReopen(_ sender:NSApplication, hasVisibleWindows:Bool) -> Bool {
+        if window != nil { showSettings() }
+        return true
+    }
+    func applicationWillTerminate(_ notification:Notification) {
+        poll?.invalidate()
+        m?.clear()
+        if let outputWatch {
+            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, outputWatch)
+        }
+    }
+    func menuNeedsUpdate(_ menu:NSMenu) {
+        menu.removeAllItems()
+        func action(_ title:String, _ selector:Selector) {
+            let i = menu.addItem(withTitle:title,action:selector,keyEquivalent:"")
+            i.target = self
+        }
+        action("Duyum ayarları…",#selector(showSettings))
+        action(m.panelOpen ? "Paneli gizle":"Paneli aç",#selector(togglePanel))
+        action("Sesi durdur",#selector(stop))
+        action("Yanıtı temizle",#selector(clear))
+        menu.addItem(.separator())
+        menu.addItem(withTitle:"Duyum’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+    }
+    private func menus() {
+        let bar = NSMenu()
+        let appMenu = NSMenu()
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
+        appMenu.addItem(withTitle:"Duyum ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
+        appMenu.addItem(withTitle:"Paneli göster / gizle",action:#selector(togglePanel),keyEquivalent:"p").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle:"Duyum’u gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:"Duyum’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let edit = NSMenu(title:"Düzen")
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
+        for (title, action, key) in [
+            ("Kes",#selector(NSText.cut(_:)),"x"), ("Kopyala",#selector(NSText.copy(_:)),"c"),
+            ("Yapıştır",#selector(NSText.paste(_:)),"v"), ("Tümünü seç",#selector(NSText.selectAll(_:)),"a")] {
+            edit.addItem(withTitle:title, action:action,keyEquivalent:key)
+        }
+        let windows = NSMenu(title:"Pencere")
+        bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = windows
+        windows.addItem(withTitle:"Pencereyi kapat",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        NSApp.mainMenu = bar
+        let tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
+        tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"Duyum")
+        tray.button?.toolTip = "Duyum"
+        let menu = NSMenu()
+        menu.delegate = self
+        tray.menu = menu
+        item = tray
+    }
+
+    private func verify(_ meter:Meter) {
+        let field = receiver.input
+        let sample = "Türkçe yanıt geldi. İki artı iki dört eder."
+        field.string = sample
+        guard m.session.count == 0, !m.speaking else { exit(1) }
+        m.onFinish = { [weak self] ok in
+            guard let self, ok, meter.result(), self.m.session.count == 1,
+                  self.m.session.visibleText == sample, field.string.isEmpty else { exit(2) }
+            print("PASS Return / field reset / duplicate / local PCM / didFinish")
+            exit(0)
+        }
+        field.insertNewline(nil)
+        field.insertNewline(nil)
+        guard m.speaking, m.session.count == 1 else { print(m.status); exit(3) }
+        DispatchQueue.global().asyncAfter(deadline:.now() + 20) { exit(4) }
+    }
+}
+let app = NSApplication.shared
+let delegate = App()
+app.setActivationPolicy(delegate.check ? .prohibited : .regular)
+app.delegate = delegate
+app.run()

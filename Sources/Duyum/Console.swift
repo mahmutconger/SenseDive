@@ -1,0 +1,165 @@
+import AVFoundation
+import SwiftUI
+import DuyumCore
+
+enum Palette {
+    static let green = Color(nsColor: NSColor(name: nil) { appearance in
+        if appearance.bestMatch(from: [.darkAqua,.aqua]) == .darkAqua {
+            return NSColor(srgbRed:0.38, green:0.86, blue:0.73, alpha:1)
+        }
+        return NSColor(srgbRed:0.02, green:0.42, blue:0.37, alpha:1)
+    })
+    static let ink = Color(red:0.05,green:0.19,blue:0.22)
+    static let mint = Color(red:0.58,green:0.94,blue:0.79)
+}
+
+private struct Header: View {
+    @ObservedObject var m: Model
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Duyum").font(.system(size: 32, weight:.bold,design:.rounded))
+                HStack(spacing: 7) {
+                    Circle().fill(m.running ? Palette.mint : .white.opacity(0.55)).frame(width: 7,height: 7)
+                    Text(m.running ? "Skydive açık" : "Skydive kapalı")
+                    Text("·")
+                    Text(m.panelOpen ? "Panel görünür" : "Panel gizli")
+                }.font(.system(size: 13,weight: .medium))
+            }
+            Spacer()
+            HStack(spacing: 5) {
+                ForEach(Array([9,22,34,18,8,29,49,61,38,15,9,24,38,20,8].enumerated()),id:\.offset) { i, size in
+                    Capsule().fill(Palette.mint.opacity(m.speaking ? 1 : 0.88))
+                        .frame(width: 5, height: CGFloat(size))
+                }
+            }.accessibilityHidden(true)
+        }.padding(.horizontal,24).padding(.top,14).frame(height:118).foregroundStyle(.white)
+        .background(LinearGradient(colors:[Palette.ink,Color(red:0.08,green:0.31,blue:0.34)],startPoint:.leading,endPoint:.trailing))
+    }
+}
+
+struct Console: View {
+    @ObservedObject var m: Model
+    @State private var setup = false
+    @State private var copied = false
+
+    var body: some View {
+        VStack(spacing:0) {
+            Header(m:m)
+            VStack(alignment:.leading, spacing:18) {
+                HStack {
+                    Label("Yanıt biçimi", systemImage:"bubble.left.and.text.bubble.right").font(.headline)
+                    Spacer()
+                    Button(m.panelOpen ? "Paneli gizle" : "Paneli aç",action:m.togglePanel)
+                        .buttonStyle(.borderedProminent).tint(Palette.green)
+                }
+                choices
+                speechSettings
+                reply
+                HStack {
+                    Toggle("Skydive açılınca paneli göster",isOn:$m.autoShow).toggleStyle(.switch).controlSize(.small)
+                    Spacer()
+                    Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
+                }
+                Label("Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan.",systemImage:"headphones")
+                    .font(.callout).foregroundStyle(.secondary)
+            }.padding(.horizontal,22).padding(.vertical,18)
+        }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))
+        .sheet(isPresented:$setup) {
+            VStack(alignment:.leading,spacing:16) {
+                Text("Skydive ile kullan").font(.title2.bold())
+                Text("1. ChatGPT ayarlarında Skydive’ın özel talimatlarını aç. Aşağıdaki metni mevcut talimatların sonuna bir kez ekle.")
+                Text(Model.instructions).font(.callout).lineSpacing(3).textSelection(.enabled)
+                    .padding(12).background { RoundedRectangle(cornerRadius:10).fill(Color(nsColor: .controlBackgroundColor)) }
+                Button(copied ? "Talimat kopyalandı" : "Talimatı kopyala") {
+                    NSPasteboard.general.clearContents()
+                    copied = NSPasteboard.general.setString(Model.instructions, forType:.string)
+                }
+                Text("2. Panel açıkken Skydive’a yazılı bir soru sor. Duyum yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
+                Text("3. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
+                HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
+            }.padding(24).frame(width:465)
+        }
+    }
+    private var choices: some View {
+        VStack(alignment:.leading,spacing:8) {
+            HStack(spacing:8) {
+                ForEach(ReplyMode.allCases, id:\.self) { mode in
+                    let selected = m.mode == mode
+                    Button { m.changeMode(mode) } label:{
+                        HStack(spacing:7) {
+                            Image(systemName: mode == .audio ? "speaker.wave.2" : mode == .text ? "text.alignleft" : "captions.bubble")
+                            Text(mode.rawValue)
+                        }.font(.system(size:14,weight:.semibold))
+                        .frame(maxWidth:.infinity,minHeight:43)
+                        .foregroundStyle(selected ? Palette.green : Color.primary)
+                        .background(selected ? Palette.green.opacity(0.11) : Color.primary.opacity(0.025),in:RoundedRectangle(cornerRadius:11))
+                        .overlay(RoundedRectangle(cornerRadius:11).stroke(selected ? Palette.green : .secondary.opacity(0.28),lineWidth:selected ? 1.5:1))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            Text(m.mode == .audio ? "Duyum yanıtı gizler. Skydive’ın kendi yazısı görünebilir." :
+                    m.mode == .text ? "Gelen yanıt gösterilir. Otomatik ses kapalı." :
+                    "Duyum’a gelen yanıt gösterilir ve otomatik okunur.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+    private var speechSettings: some View {
+        VStack(alignment:.leading,spacing:13) {
+            HStack(spacing:10) {
+                Image(systemName:"waveform.circle.fill").font(.title2).foregroundStyle(Palette.green)
+                if m.voices.isEmpty {
+                    Text("Türkçe ses bulunamadı")
+                    Button("Yenile",action:m.refreshVoices)
+                } else {
+                    Picker("Türkçe ses",selection:$m.voiceID) {
+                        ForEach(m.voices, id:\.identifier) { v in
+                            Text(v.name).tag(v.identifier)
+                        }
+                    }.frame(maxWidth:260)
+                }
+                Spacer()
+                Button(action: { if m.speaking { m.stop() } else { m.demo() } }) {
+                    Label(m.speaking ? "Durdur" : "Sesi dene", systemImage: m.speaking ? "stop.fill" : "play.fill")
+                }
+            }
+            HStack(spacing:13) {
+                Text("Okuma hızı")
+                Slider(value:$m.rate,in:0.75...1.4,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı")
+                Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:49)
+            }
+        }
+        .padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
+    }
+    private var reply: some View {
+        VStack(alignment:.leading,spacing:8) {
+            HStack {
+                Text("Son yanıt").font(.headline)
+                if m.session.count > 0 {
+                    Text("\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
+                    .background(.secondary.opacity(0.12),in:Capsule())
+                }
+                Spacer()
+                Text(m.status).font(.callout).foregroundStyle(m.problem ? Color.orange : Palette.green)
+            }
+            ScrollView {
+                Text(m.session.visibleText ?? (m.session.last == nil ?
+                    "Skydive, Duyum panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
+                .font(.system(size:14)).lineSpacing(3)
+                .foregroundStyle(m.session.visibleText == nil ? Color.secondary : Color.primary)
+                .frame(maxWidth:.infinity,alignment:.leading)
+                .textSelection(.enabled)
+            }.frame(height:63)
+            HStack {
+                Button(action:m.repeatLast) { Label("Tekrar oku",systemImage:"arrow.counterclockwise") }
+                    .disabled(m.session.last?.narration.isEmpty != false)
+                if !m.mode.showsBody && m.session.last != nil {
+                    Button(m.session.revealed ? "Gizle":"Metni göster",action:m.toggleBody)
+                }
+                Spacer()
+                Button(action:m.clear) { Label("Temizle",systemImage:"trash") }.disabled(m.session.last == nil)
+            }
+        }.padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
+    }
+}

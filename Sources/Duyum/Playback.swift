@@ -1,0 +1,86 @@
+import AVFoundation
+import DuyumCore
+import Foundation
+
+private final class SpeechEvents: NSObject, AVSpeechSynthesizerDelegate, Sendable {
+    let done: @Sendable (Bool) -> Void
+    init(done: @escaping @Sendable (Bool) -> Void) { self.done = done }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(true) }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(false) }
+}
+
+@MainActor
+final class Playback {
+    private var gate = PlaybackGate()
+    private var engine: AVSpeechSynthesizer?
+    private var events: SpeechEvents?
+    private var timeout: Task<Void, Never>?
+    private let meter: Meter?
+    var completed: ((Bool) -> Void)?
+
+    init(meter: Meter? = nil) { self.meter = meter }
+
+    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double) {
+        stop()
+        let id = gate.begin()
+        let synth = AVSpeechSynthesizer()
+        let observer = SpeechEvents { [weak self] success in
+            Task { @MainActor in self?.finish(id, success: success) }
+        }
+        engine = synth
+        events = observer
+        synth.delegate = observer
+        let u = AVSpeechUtterance(string: text)
+        u.voice = voice
+        u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
+        timeout = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(15 + Double(text.count) * 0.65))
+                self?.finish(id, success: false)
+            } catch {}
+        }
+        // The offline verification path generates real samples but never plays them.
+        if let meter { synth.write(u) { meter.observe($0) } }
+        else { synth.speak(u) }
+    }
+
+    private func finish(_ id: UUID, success: Bool) {
+        guard gate.finish(id) else { return }
+        stop()
+        completed?(success)
+    }
+    func stop() {
+        gate.stop()
+        timeout?.cancel()
+        timeout = nil
+        engine?.delegate = nil
+        engine?.stopSpeaking(at: .immediate)
+        events = nil
+        engine = nil
+    }
+}
+
+// Only used by --verify. The callback can run away from the main thread.
+final class Meter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frames = 0
+    private var peak: Float = 0
+    private var rate: Double = 0
+    func observe(_ b: AVAudioBuffer) {
+        guard let p = b as? AVAudioPCMBuffer else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        frames += Int(p.frameLength)
+        rate = p.format.sampleRate
+        for i in 0..<Int(p.frameLength) {
+            if let f = p.floatChannelData?[0] { peak = max(peak, abs(f[i * p.stride])) }
+            else if let s = p.int16ChannelData?[0] { peak = max(peak, abs(Float(s[i * p.stride])) / 32768) }
+        }
+    }
+    func result() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        print("frames=\(frames) Hz=\(rate) peak=\(peak)")
+        return frames > 0 && peak > 0.001 && rate > 0
+    }
+}

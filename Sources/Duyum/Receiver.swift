@@ -1,0 +1,188 @@
+import AppKit
+import SwiftUI
+import DuyumCore
+
+// The editor owns its text storage even while inactive. Return and the
+// accessibility confirm action share one commit path.
+@MainActor
+final class AnswerField: NSTextView {
+    var commit: (String) -> Void = { _ in }
+    var stopAudio: () -> Void = {}
+    var editing: (Bool) -> Void = { _ in }
+
+    func configure() {
+        identifier = NSUserInterfaceItemIdentifier("DuyumAnswer")
+        setAccessibilityLabel("Yanıt")
+        setAccessibilityHelp("Yanıtı buraya yazın, Return ile gönderin.")
+        isRichText = false
+        importsGraphics = false
+        isEditable = true
+        isSelectable = true
+        drawsBackground = false
+        focusRingType = .none
+        allowsUndo = false
+        isAutomaticTextReplacementEnabled = false
+        isAutomaticSpellingCorrectionEnabled = false
+        isAutomaticQuoteSubstitutionEnabled = false
+        isAutomaticDashSubstitutionEnabled = false
+        isContinuousSpellCheckingEnabled = false
+        font = .systemFont(ofSize: 15)
+        textColor = .labelColor
+        textContainerInset = NSSize(width:0, height:4)
+        isHorizontallyResizable = false
+        isVerticallyResizable = true
+        autoresizingMask = [.width]
+        minSize = NSSize(width: 0, height: 26)
+        maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        textContainer?.widthTracksTextView = true
+        textContainer?.containerSize.height = .greatestFiniteMagnitude
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func didChangeText() {
+        super.didChangeText()
+        editing(!string.isEmpty)
+    }
+    override func insertNewline(_ sender:Any?) { submit() }
+    override func insertNewlineIgnoringFieldEditor(_ sender:Any?) { submit() }
+    override func cancelOperation(_ sender:Any?) { reset(); stopAudio() }
+    override func accessibilityPerformConfirm() -> Bool { submit(); return true }
+
+    func focus() {
+        guard let window else { return }
+        NSApp.activate(ignoringOtherApps:true)
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(self)
+    }
+    func submit() {
+        let content = string
+        reset()
+        guard !content.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
+        commit(content)
+        // Resolve the key event before releasing the text insertion point.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window?.firstResponder === self, self.string.isEmpty else { return }
+            self.window?.makeFirstResponder(nil)
+        }
+    }
+    func reset() {
+        string = ""
+        editing(false)
+        setSelectedRange(NSRange(location:0,length:0))
+        scrollRangeToVisible(NSRange(location:0,length:0))
+    }
+}
+
+private struct FieldView: NSViewRepresentable {
+    let field: AnswerField
+    func makeNSView(context: Context) -> NSScrollView {
+        let viewport = NSScrollView()
+        viewport.drawsBackground = false
+        viewport.borderType = .noBorder
+        viewport.documentView = field
+        viewport.setContentCompressionResistancePriority(.defaultLow, for:.horizontal)
+        return viewport
+    }
+    func updateNSView(_ view: NSScrollView, context: Context) {}
+}
+
+struct ReceiverView: View {
+    @ObservedObject var model: Model
+    let field: AnswerField
+    var body: some View {
+        VStack(spacing: 9) {
+            HStack(spacing: 8) {
+                Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.green)
+                Text("Duyum").font(.system(size: 15,weight: .bold))
+                Circle().fill(model.problem ? Color.orange : Palette.green).frame(width: 6,height: 6)
+                Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                Spacer()
+                if model.speaking {
+                    Button(action: model.stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }
+                        .accessibilityLabel("Sesi durdur").help("Sesi durdur")
+                }
+                Button(action: model.settings) {
+                    Image(systemName: "slider.horizontal.3").frame(width: 22,height: 22)
+                }.accessibilityLabel("Duyum ayarları").help("Duyum ayarları")
+                Button(action: model.togglePanel) {
+                    Image(systemName: "xmark").frame(width: 20,height: 22)
+                }.accessibilityLabel("Paneli gizle").help("Paneli gizle ve sesi durdur")
+            }.buttonStyle(.plain)
+            HStack(spacing: 8) {
+                Button("Yanıt", action: field.focus).buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Palette.green).accessibilityHidden(true)
+                Divider().frame(height: 17)
+                FieldView(field: field).frame(maxWidth: .infinity).frame(height: 26)
+                Button(action: { field.submit() }) {
+                    Image(systemName: "return").font(.system(size: 14, weight:.semibold)).frame(width: 28,height: 25)
+                }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("Yanıtı gönder").help("Yanıtı gönder")
+            }
+            .padding(.leading, 11).padding(.trailing, 5).frame(height: 37)
+            .background(.background, in: RoundedRectangle(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(.primary.opacity(0.14)))
+            if let body = model.session.visibleText {
+                Button(action: model.settings) {
+                    Text(body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
+            } else {
+                Text(model.session.last == nil ? (model.running ? "Skydive açık · " : "") + "Göndermek için Return" : "Yanıt gizli")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.system(size: 12)).foregroundStyle(.secondary).frame(height: 16)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(width: 404)
+        .background(Color(nsColor:.windowBackgroundColor), in: RoundedRectangle(cornerRadius:18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.green.opacity(0.4)))
+    }
+}
+
+@MainActor
+final class ReceiverPanel: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+    override func becomeKey() {
+        super.becomeKey()
+        makeFirstResponder(input)
+    }
+    let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
+    private var host: NSHostingView<ReceiverView>!
+    private var located = false
+    init(model: Model) {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 404, height: 92),
+                   styleMask: [.borderless], backing: .buffered, defer: false)
+        title = "Duyum"
+        setAccessibilityLabel("Duyum")
+        level = .floating
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        isMovableByWindowBackground = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        input.configure()
+        input.commit = { [weak model] raw in model?.submit(raw) }
+        input.editing = { [weak model] value in model?.hasDraft = value }
+        input.stopAudio = { [weak model] in model?.stop() }
+        host = NSHostingView(rootView: ReceiverView(model: model, field: input))
+        host.sizingOptions = []
+        contentView = host
+        initialFirstResponder = input
+        // Keep the input target at a stable position even when a caption appears.
+        host.frame = NSRect(x: 0, y: 0, width: 404, height: 124)
+        setContentSize(host.frame.size)
+    }
+    func present() {
+        if !located || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(frame) }) {
+            if let area = NSScreen.main?.visibleFrame {
+                setFrameOrigin(NSPoint(x:area.minX + 28, y:area.minY + 70))
+                located = true
+            }
+        }
+        orderFrontRegardless()
+    }
+    func hide() {
+        input.reset()
+        orderOut(nil)
+    }
+}
