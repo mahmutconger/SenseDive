@@ -8,8 +8,10 @@ public enum ReplyMode: String, Sendable, CaseIterable {
 
 public enum ReplyIssue: Error, Hashable {
     case empty, oversize, long, sensitive, noProse
+    /// Too many answers in a short time, which can be an echo.
+    case tooOften
     /// The answer is kept and can be shown, although it was not read automatically.
-    public var keepsReply: Bool { self == .long || self == .noProse }
+    public var keepsReply: Bool { self == .long || self == .noProse || self == .tooOften }
 }
 
 public struct Reply: Sendable, Equatable {

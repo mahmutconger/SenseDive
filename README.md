@@ -67,7 +67,7 @@ The app removes the `[son]` mark. If an answer arrives without it after others h
 
 To check the setup, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
 
-Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer.
+Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Tekrar oku** (Read again) to go on.
 
 ## Privacy and limits
 

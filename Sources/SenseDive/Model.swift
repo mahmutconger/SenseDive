@@ -30,6 +30,8 @@ final class Model: ObservableObject {
     private let store: UserDefaults?
     private let speaker: Playback
     private var flow = AnswerFlow()
+    private var brake = EchoBrake()
+    @Published private(set) var output = AudioOutput.current
     /// Parts of the current answer that wait for the one being read.
     private var pending: [String] = []
     /// A part was kept but not read, because the whole answer became too long.
@@ -101,8 +103,16 @@ final class Model: ObservableObject {
             let spoken = try session.submit(text)
             flow.submitted()
             accept()
-            if let spoken { play(spoken, delivered: true) }
-            else {
+            if let spoken {
+                // Headphones cannot feed an answer back into the microphone.
+                guard output == .headphones || brake.allows() else {
+                    deliveries.close(.skipped(.tooOften))
+                    problem = true
+                    notice = "Çok sık yanıt, Tekrar oku’ya bas"
+                    return
+                }
+                play(spoken, delivered: true)
+            } else {
                 deliveries.close(.shown)
                 shownNotice()
             }
@@ -143,7 +153,7 @@ final class Model: ObservableObject {
     /// Someone stopped this answer, or it was not read on purpose.
     private var staysSilent: Bool {
         guard !deliveries.isOpen else { return false }
-        return deliveries.last == .stopped || deliveries.last == .skipped(.long)
+        return [.stopped, .skipped(.long), .skipped(.tooOften)].contains(deliveries.last)
     }
     private func refuse(_ error: any Error) {
         flow.submitted(refused: true)
@@ -222,9 +232,14 @@ final class Model: ObservableObject {
     func demo() { play("Merhaba. Türkçe seslendirme hazır.") }
     func repeatLast() {
         unreadRest = false
+        brake.reset()
         if let s = session.last?.narration, !s.isEmpty { play(s) }
     }
     func toggleBody() { session.toggleBody() }
+    func outputChanged() {
+        stop()
+        output = .current
+    }
     func stop() {
         pending = []
         speaker.stop()
