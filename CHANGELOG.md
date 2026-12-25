@@ -7,6 +7,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 ### Added
 
 - The answer field has a green outline while it receives typing.
+- SenseDive returns to the app you were using two seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
 
 ### Fixed
 

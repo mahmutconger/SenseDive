@@ -9,6 +9,7 @@ final class AnswerField: NSTextView {
     var commit: (String) -> Void = { _ in }
     var stopAudio: () -> Void = {}
     var editing: (Bool) -> Void = { _ in }
+    var submitted: () -> Void = {}
     private var age = DraftAge()
 
     func configure() {
@@ -90,6 +91,7 @@ final class AnswerField: NSTextView {
         guard !content.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
         // The insertion point stays, so an answer typed without another click still lands here.
         commit(content)
+        submitted()
     }
     func reset() {
         string = ""
@@ -180,6 +182,12 @@ final class ReceiverPanel: NSWindow {
         focusChanged(false)
     }
     private var focusChanged: (Bool) -> Void = { _ in }
+    /// Reports key presses and clicks before the panel handles them.
+    var used: (NSEvent.EventType) -> Void = { _ in }
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown || event.type == .leftMouseDown { used(event.type) }
+        super.sendEvent(event)
+    }
     let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
     private var host: NSHostingView<ReceiverView>!
     private var located = false

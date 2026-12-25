@@ -70,6 +70,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 ## Privacy and limits
 
 - Only the last answer is kept, in memory. It is cleared on screen lock, sleep and quit, and when Skydive closes.
+- The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
 - The answer field cannot verify who typed into it.
