@@ -69,8 +69,8 @@ Keep the panel visible and ask Skydive a question. **If Skydive's microphone is 
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
 - The answer field cannot verify who typed into it.
-- The secret filter blocks some patterns, such as API keys and passwords. It can miss secrets and can also reject harmless text.
-- Answers over 4,000 characters are rejected.
+- The secret filter blocks some patterns, such as API keys and labeled passwords. It can miss secrets, for example a password without digits written in plain prose, and it can reject harmless text.
+- Answers over 4,000 characters are kept but not read automatically. Press **Tekrar oku** (Read again) to hear them. Submissions over 32 KB are refused.
 
 ## Development
 

@@ -135,13 +135,13 @@ struct Console: View {
     private var reply: some View {
         VStack(alignment:.leading,spacing:8) {
             HStack {
-                Text("Son yanıt").font(.headline)
+                Text(m.showsPrevious ? "Önceki yanıt" : "Son yanıt").font(.headline)
                 if m.session.count > 0 {
                     Text("\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
                 }
                 Spacer()
-                Text(m.status).font(.callout).foregroundStyle(m.problem ? Color.orange : Palette.green)
+                Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
             ScrollView {
                 Text(m.session.visibleText ?? (m.session.last == nil ?
@@ -153,7 +153,7 @@ struct Console: View {
             }.frame(height:63)
             Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button(action:m.repeatLast) { Label("Tekrar oku",systemImage:"arrow.counterclockwise") }
+                Button(action:m.repeatLast) { Label(m.showsPrevious ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise") }
                     .disabled(m.session.last?.narration.isEmpty != false)
                 if !m.mode.showsBody && m.session.last != nil {
                     Button(m.session.revealed ? "Gizle":"Metni göster",action:m.toggleBody)

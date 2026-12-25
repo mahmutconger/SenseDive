@@ -116,7 +116,7 @@ struct ReceiverView: View {
             HStack(spacing: 8) {
                 Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.green)
                 Text("SenseDive").font(.system(size: 15,weight: .bold))
-                Circle().fill(model.problem ? Color.orange : Palette.green).frame(width: 6,height: 6)
+                Circle().fill(model.alert ? Color.orange : Palette.green).frame(width: 6,height: 6)
                 Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if model.speaking {
@@ -144,7 +144,7 @@ struct ReceiverView: View {
             .overlay(RoundedRectangle(cornerRadius: 9).stroke(.primary.opacity(0.14)))
             if let body = model.session.visibleText {
                 Button(action: model.settings) {
-                    Text(body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                    Text(model.showsPrevious ? "Önceki: \(body)" : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
             } else {
                 Text(model.session.last == nil ? (model.running ? "Skydive açık · " : "") + "Göndermek için Return" : "Yanıt gizli")

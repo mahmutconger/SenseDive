@@ -14,9 +14,17 @@ import SenseDiveCore
     var log = DeliveryLog()
     log.open()
     log.open()
-    log.close(.rejected(.long))
-    #expect(log.outcomes == [.replaced: 1, .rejected(.long): 1])
-    #expect(log.received == 2 && log.rejected == 1 && log.spoken == 0)
+    log.close(.skipped(.long))
+    #expect(log.outcomes == [.replaced: 1, .skipped(.long): 1])
+    #expect(log.received == 2 && log.rejected == 0 && log.spoken == 0)
+}
+@Test func rejectionLeavesOpenDeliveryAlone() {
+    var log = DeliveryLog()
+    log.open()
+    log.reject(.sensitive)
+    #expect(log.isOpen && log.received == 2 && log.rejected == 1)
+    let finished = log.close(.spoken)
+    #expect(finished && log.spoken == 1)
 }
 @Test func closingWithoutDeliveryCountsNothing() {
     var log = DeliveryLog()

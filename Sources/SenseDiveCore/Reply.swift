@@ -7,28 +7,23 @@ public enum ReplyMode: String, Sendable, CaseIterable {
 }
 
 public enum ReplyIssue: Error, Hashable {
-    case empty, long, sensitive, noProse
+    case empty, oversize, long, sensitive, noProse
+    /// The answer is kept and can be shown, although it was not read automatically.
+    public var keepsReply: Bool { self == .long || self == .noProse }
 }
 
 public struct Reply: Sendable, Equatable {
     public let original: String
     public let narration: String
+    /// Longer answers are kept, but only read when the user asks.
+    public static let autoReadLimit = 4000
+    public var isLong: Bool { original.count > Self.autoReadLimit }
 
     public init(_ raw: String) throws {
-        guard raw.utf8.count <= 32_768 else { throw ReplyIssue.long }
+        guard raw.utf8.count <= 32_768 else { throw ReplyIssue.oversize }
         let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { throw ReplyIssue.empty }
-        guard clean.count <= 4000 else { throw ReplyIssue.long }
-        // A last line of defense, not a guarantee of secret detection.
-        let checks = [
-            #"(?i)(?:sk-(?:proj-)?[a-z0-9_-]{10,}|gh[pousr]_[a-z0-9]{12,}|AKIA[A-Z0-9]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|bearer\s+\S+)"#,
-            #"(?i)(?:parola|şifre|password|passcode|pin kod|api[ _-]?(?:key|anahtar)|access[ _-]?token|gizli anahtar|doğrulama kod|güvenlik kod|tek kullanımlık|verification code|\botp\b)"#,
-            #"(?:^|\D)(?:\d[ -]?){13,19}(?:$|\D)"#,
-            #"^\s*\d{4,8}\s*$"#
-        ]
-        if checks.contains(where: { clean.range(of: $0, options: .regularExpression) != nil }) {
-            throw ReplyIssue.sensitive
-        }
+        guard !SecretFilter.matches(clean) else { throw ReplyIssue.sensitive }
         original = clean
         var text = clean
         for (pattern, replacement) in [
@@ -88,6 +83,7 @@ public struct Session: Sendable {
         revealed = false
         guard mode.speaks else { return nil }
         guard !reply.narration.isEmpty else { throw ReplyIssue.noProse }
+        guard !reply.isLong else { throw ReplyIssue.long }
         return reply.narration
     }
 }

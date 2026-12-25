@@ -50,8 +50,26 @@ func secrets(_ text: String) {
     #expect(throws: ReplyIssue.sensitive) { try s.submit(text) }
     #expect(s.last == nil)
 }
-@Test func bounds() {
-    #expect(throws: ReplyIssue.long) { try Reply(String(repeating: "i", count: 4001)) }
+@Test(arguments: ["Şifreleme, veriyi okunamaz hale getirir.", "Parolanı düzenli aralıklarla değiştir.", "1923",
+                  "Doğrulama kodu telefonuna gönderildi.", "2020-2021-2022-2023", "A risk-adjusted-return ratio."])
+func harmless(_ text: String) throws {
+    #expect(try Reply(text).original == text)
+}
+@Test(arguments: ["ŞİFRE: deneme", "GİZLİ ANAHTAR = deneme", "TEK KULLANIMLIK KOD 482913", "Şifreniz mavi42kapı",
+                  "482913 doğrulama kodunuz.", "TR00 0000 0000 0000 0000 0000 00"])
+func hiddenSecrets(_ text: String) {
+    #expect(throws: ReplyIssue.sensitive) { try Reply(text) }
+}
+@Test func bounds() throws {
+    let long = String(repeating: "i", count: 4001)
+    var s = Session(mode: .both)
+    #expect(throws: ReplyIssue.long) { try s.submit(long) }
+    #expect(s.last?.narration == long && s.count == 1)
+    #expect(throws: ReplyIssue.oversize) { try s.submit(String(repeating: "i", count: 32_769)) }
+    #expect(s.last?.narration == long && s.count == 1)
+    var silent = Session(mode: .text)
+    let audio = try silent.submit(long)
+    #expect(audio == nil && silent.visibleText == long)
 }
 @Test func staleDelegate() {
     var gate = PlaybackGate()

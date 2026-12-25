@@ -3,6 +3,8 @@ public enum DeliveryOutcome: Sendable, Hashable {
     case shown, spoken
     case stopped, replaced
     case speechNeverStarted, speechTimedOut, speechCancelled, noVoice
+    /// Kept and visible, but not read automatically.
+    case skipped(ReplyIssue)
     case rejected(ReplyIssue)
 }
 
@@ -26,6 +28,11 @@ public struct DeliveryLog: Sendable {
     public mutating func open() {
         close(.replaced)
         isOpen = true
+    }
+
+    /// Counts a refused submission. The answer being read, if any, goes on.
+    public mutating func reject(_ issue: ReplyIssue) {
+        outcomes[.rejected(issue), default: 0] += 1
     }
 
     /// Late or repeated endings are ignored.

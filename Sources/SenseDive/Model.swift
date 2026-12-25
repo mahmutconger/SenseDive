@@ -16,6 +16,11 @@ final class Model: ObservableObject {
     @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
     @Published var problem = false
+    /// Why the newest submission was refused. Stays visible while an older answer is read.
+    @Published private(set) var rejection: String?
+    /// True when the answer on screen is older than the newest submission.
+    @Published private(set) var showsPrevious = false
+    var alert: Bool { problem || rejection != nil }
     @Published var voiceID: String { didSet { store?.set(voiceID, forKey: "voice") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
     @Published var autoShow: Bool { didSet { store?.set(autoShow, forKey: "autoShow") } }
@@ -29,6 +34,7 @@ final class Model: ObservableObject {
     var mode: ReplyMode { session.mode }
     var currentVoice: AVSpeechSynthesisVoice? { voices.first(where: { $0.identifier == voiceID }) ?? voices.first }
     var status: String {
+        if let rejection { return rejection }
         if speaking { return audible ? "Okunuyor" : "Ses hazırlanıyor" }
         if let notice { return notice }
         if session.count > 0 { return mode.speaks ? "Son yanıt alındı" : "Yazılı yanıt" }
@@ -72,29 +78,44 @@ final class Model: ObservableObject {
         session.setMode(next)
         store?.set(next.rawValue, forKey: "mode")
         notice = nil
+        rejection = nil
         problem = false
     }
     func submit(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        deliveries.close(.replaced)
-        stop()
-        deliveries.open()
         do {
-            if let spoken = try session.submit(text) { play(spoken, delivered: true) }
+            let spoken = try session.submit(text)
+            accept()
+            if let spoken { play(spoken, delivered: true) }
             else {
                 deliveries.close(.shown)
                 notice = "Yazılı yanıt alındı"
             }
-        } catch {
-            deliveries.close(.rejected(error as? ReplyIssue ?? .empty))
+        } catch let issue as ReplyIssue where issue.keepsReply {
+            accept()
+            deliveries.close(.skipped(issue))
             problem = true
-            switch error {
-            case ReplyIssue.sensitive: notice = "Hassas metin reddedildi"
-            case ReplyIssue.long: notice = "En fazla 4.000 karakter"
-            case ReplyIssue.noProse: notice = "Okunacak düz metin yok"
-            default: notice = "Yanıt alınamadı"
+            notice = issue == .long ? "Uzun yanıt, Tekrar oku’ya bas" : "Okunacak düz metin yok"
+        } catch {
+            // The answer being read is unrelated to a refused one, so it goes on.
+            let issue = error as? ReplyIssue ?? .empty
+            deliveries.reject(issue)
+            showsPrevious = session.last != nil
+            switch issue {
+            case .sensitive: rejection = "Hassas metin reddedildi"
+            case .oversize: rejection = "Yanıt çok büyük, alınmadı"
+            default: rejection = "Yanıt alınamadı"
             }
         }
+    }
+    private func accept() {
+        deliveries.close(.replaced)
+        stop()
+        deliveries.open()
+        notice = nil
+        problem = false
+        rejection = nil
+        showsPrevious = false
     }
     private func playbackEnded(_ end: PlaybackEnd) {
         speaking = false
@@ -120,6 +141,7 @@ final class Model: ObservableObject {
     private func play(_ text: String, delivered: Bool = false) {
         guard !text.isEmpty else { return }
         if !delivered { deliveries.close(.stopped) }
+        rejection = nil
         guard let voice = currentVoice else {
             deliveries.close(.noVoice)
             problem = true
@@ -140,13 +162,19 @@ final class Model: ObservableObject {
     func stop() {
         speaker.stop()
         deliveries.close(.stopped)
-        notice = speaking ? "Durduruldu" : nil
+        // An idle stop, such as an audio device change, must not hide the last message.
+        guard speaking else { return }
+        notice = "Durduruldu"
         speaking = false
         audible = false
         problem = false
     }
     func clear() {
         stop()
+        notice = nil
+        problem = false
+        rejection = nil
+        showsPrevious = false
         session.clear()
         eraseDraft()
     }
