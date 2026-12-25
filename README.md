@@ -6,7 +6,7 @@ SenseDive is a native macOS text-to-speech (TTS) companion for ChatGPT Skydive. 
 
 Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packages, no API key, no account.
 
-> **Status: early prototype (0.2.0).** In a live trial, six typed questions in one Skydive run were all answered in SenseDive and read aloud. Longer series, voice commands and delivery right after a Skydive restart have not been measured yet.
+> **Status: early prototype (0.2.1).** With the setup below in place, seven typed questions in live trials were all answered in SenseDive and read aloud, including one right after a Skydive restart. Longer series and voice commands have not been measured yet.
 
 > **Upgrading from 0.1.0:** the app was called Duyum. Quit it before you open SenseDive, and set your mode, voice and speed again. Replace the old paragraph in Skydive's custom instructions with the [new one](#set-up-skydive), or Skydive will keep looking for the old window title.
 
