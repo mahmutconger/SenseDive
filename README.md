@@ -92,6 +92,10 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 
 Versions follow [Semantic Versioning](https://semver.org). See the [changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
+## License
+
+SenseDive is available under the [MIT License](LICENSE).
+
 ## Disclaimer
 
 SenseDive is an independent project. It is not affiliated with or endorsed by OpenAI or Apple. ChatGPT and Skydive are names used by OpenAI.

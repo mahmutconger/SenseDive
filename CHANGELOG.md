@@ -4,6 +4,10 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- MIT License
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
