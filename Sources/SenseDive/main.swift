@@ -26,6 +26,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.settings = { [weak self] in self?.showSettings() }
         model.togglePanel = { [weak self] in self?.togglePanel() }
         if let meter { verify(meter); return }
+        // The panel exists now, so the app can take its Dock icon and menus.
+        NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
         window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
                           styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
@@ -177,6 +179,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 }
 let app = NSApplication.shared
 let delegate = App()
-app.setActivationPolicy(delegate.check ? .prohibited : .regular)
+// macOS shows a window over another app in full screen only if the window was
+// created while its app was an accessory. The app becomes regular after that.
+app.setActivationPolicy(delegate.check ? .prohibited : .accessory)
 app.delegate = delegate
 app.run()

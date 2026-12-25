@@ -19,6 +19,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Fixed
 
+- The answer panel was hidden while another app was in full screen.
 - A Return sent through accessibility was added to the draft as a line break and did not submit it.
 - An unsent draft could join the next answer. A draft left alone for 30 seconds is now selected on focus and replaced by new text.
 - Changing the reply mode while text was arriving cut off its beginning.
