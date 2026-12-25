@@ -14,6 +14,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 - Answers over 4,000 characters are kept and can be read on request instead of being lost.
 - The secret filter needs a value next to a label such as "password". Explanations about passwords and bare years are no longer refused. A password without digits written in plain prose can pass.
 
+- The setup steps say where Skydive keeps its own custom instructions and how to check that it knows them.
 - The app is now called SenseDive everywhere, including the panel title. **Update the Skydive custom instruction** when you upgrade from 0.1.0.
 - New bundle identifier `io.github.mahmutconger.SenseDive`. Mode, voice and speed settings start fresh.
 

@@ -68,15 +68,16 @@ struct Console: View {
         .sheet(isPresented:$setup) {
             VStack(alignment:.leading,spacing:16) {
                 Text("Skydive ile kullan").font(.title2.bold())
-                Text("1. ChatGPT ayarlarında Skydive’ın özel talimatlarını aç. Aşağıdaki metni mevcut talimatların sonuna bir kez ekle.")
+                Text("1. ChatGPT uygulamasında Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve bu metni sona bir kez ekle. ChatGPT’nin genel özel talimatları Skydive için geçerli olmayabilir.")
                 Text(Model.instructions).font(.callout).lineSpacing(3).textSelection(.enabled)
                     .padding(12).background { RoundedRectangle(cornerRadius:10).fill(Color(nsColor: .controlBackgroundColor)) }
                 Button(copied ? "Talimat kopyalandı" : "Talimatı kopyala") {
                     NSPasteboard.general.clearContents()
                     copied = NSPasteboard.general.setString(Model.instructions, forType:.string)
                 }
-                Text("2. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
-                Text("3. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
+                Text("2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir.")
+                Text("3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
+                Text("4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
         }
