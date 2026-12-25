@@ -12,6 +12,7 @@ Bug reports and pull requests are welcome, in English or Turkish.
 
 - Change one behavior at a time and explain how it could affect answer delivery.
 - Put rules that need no user interface in `SenseDiveCore` and add tests for them.
+- For a Turkish reading rule, add sentences to `sentences.json`, including one that looks similar but must stay unchanged.
 - Run `./test.sh` and `./build.sh`, and say what you did not test.
 - Do not add screen reading, clipboard monitoring, microphone access or network calls without discussing it in an issue first.
 - Do not log answer text.

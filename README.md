@@ -91,10 +91,23 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 | Path | Purpose |
 |---|---|
 | `Sources/SenseDiveCore` | Reply rules, modes and playback gate. Foundation only |
-| `Sources/SenseDiveCore/SpeechText.swift` | Turkish reading rules |
+| `Sources/TurkishSpeechText` | Turkish reading rules, usable on their own |
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
 | `Sources/SenseDive/Model.swift` | App state, modes and submissions |
+
+### Turkish reading rules as a library
+
+`TurkishSpeechText` has no dependencies besides Foundation and knows nothing about SenseDive or Skydive. It prepares Turkish text for any speech engine:
+
+```swift
+import TurkishSpeechText
+
+SpeechText.spoken("Fiyatı 1.250,50 TL.")   // "Fiyatı 1250 lira 50 kuruş."
+SpeechText.sentences("Bir. İki.")          // ["Bir. ", "İki."]
+```
+
+The test sentences are in [`sentences.json`](Tests/TurkishSpeechTextTests/sentences.json), so projects in other languages can use them too. The package currently needs macOS 26, like the app. New sentences are welcome, also ones that must stay unchanged.
 
 Versions follow [Semantic Versioning](https://semver.org). See the [changelog](CHANGELOG.md), [contributing guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
 
