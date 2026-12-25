@@ -143,10 +143,30 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let sample = "Türkçe yanıt geldi. İki artı iki dört eder."
         field.string = sample
         guard m.session.count == 0, !m.speaking else { exit(1) }
+        // A Return sent through accessibility submits. Line breaks inside an answer do not.
+        let end = NSRange(location: (sample as NSString).length, length: 0)
+        guard field.shouldChangeText(in: end, replacementString: "a\nb") else { exit(1) }
+        let deliver = field.commit
+        var received: [String] = []
+        field.commit = { received.append($0) }
+        field.setSelectedRange(end)
+        field.setAccessibilitySelectedText("\n")
+        // Runs after the submission that the line above queued.
+        DispatchQueue.main.async { [weak self] in
+            guard received == [sample], field.string.isEmpty else {
+                print("FAIL accessibility Return")
+                exit(5)
+            }
+            field.commit = deliver
+            field.string = sample
+            self?.verifySpeech(meter, field, sample)
+        }
+    }
+    private func verifySpeech(_ meter: Meter, _ field: AnswerField, _ sample: String) {
         m.onFinish = { [weak self] ok in
             guard let self, ok, meter.result(), self.m.session.count == 1,
                   self.m.session.visibleText == sample, field.string.isEmpty else { exit(2) }
-            print("PASS Return / field reset / duplicate / local PCM / didFinish")
+            print("PASS Return / accessibility Return / field reset / duplicate / local PCM / didFinish")
             exit(0)
         }
         field.insertNewline(nil)

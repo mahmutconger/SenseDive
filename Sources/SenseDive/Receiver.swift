@@ -64,6 +64,15 @@ final class AnswerField: NSTextView {
         if string.isEmpty { age.cleared() } else { age.edited() }
         editing(!string.isEmpty)
     }
+    /// Accessibility clients insert Return as text instead of pressing the key.
+    override func shouldChangeText(in range: NSRange, replacementString: String?) -> Bool {
+        guard let replacementString, replacementString.isLoneReturn else {
+            return super.shouldChangeText(in: range, replacementString: replacementString)
+        }
+        // Submitting clears the field, so let the caller finish its edit first.
+        DispatchQueue.main.async { [weak self] in self?.submit() }
+        return false
+    }
     override func insertNewline(_ sender:Any?) { submit() }
     override func insertNewlineIgnoringFieldEditor(_ sender:Any?) { submit() }
     override func cancelOperation(_ sender:Any?) { reset(); stopAudio() }
