@@ -13,6 +13,16 @@ import SenseDiveCore
     flow.reset()
     #expect(!flow.refused && !flow.follows(startedAt: start + .seconds(1)))
 }
+@Test func sourcesDoNotMix() {
+    var flow = AnswerFlow()
+    let other = ReplySource(id: "other")
+    let start = ContinuousClock.now
+    flow.submitted(at: start, from: .panel)
+    #expect(flow.follows(startedAt: start + .seconds(1), from: .panel))
+    #expect(!flow.follows(startedAt: start + .seconds(1), from: other))
+    flow.submitted(at: start, from: other)
+    #expect(!flow.follows(startedAt: start + .seconds(1), from: .panel))
+}
 @Test func threePartsMakeOneAnswer() throws {
     var s = Session(mode: .both)
     let first = try s.submit("Birinci paragraf.")

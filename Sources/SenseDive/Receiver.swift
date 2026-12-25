@@ -209,7 +209,7 @@ final class ReceiverPanel: NSWindow {
         hasShadow = true
         input.configure()
         input.commit = { [weak self, weak model] raw in
-            model?.submit(raw, startedAt: self?.input.submissionStart ?? .now)
+            model?.submit(raw, from: .panel, startedAt: self?.input.submissionStart ?? .now)
         }
         input.editing = { [weak model] value in model?.hasDraft = value }
         input.stopAudio = { [weak model] in model?.stop() }

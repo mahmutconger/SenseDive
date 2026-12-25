@@ -90,18 +90,18 @@ final class Model: ObservableObject {
         rejection = nil
         problem = false
     }
-    func submit(_ text: String, startedAt start: ContinuousClock.Instant = .now) {
+    func submit(_ text: String, from source: ReplySource, startedAt start: ContinuousClock.Instant = .now) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        if flow.follows(startedAt: start) {
+        if flow.follows(startedAt: start, from: source) {
             // The rest of a refused answer may hold what the filter caught.
-            guard !flow.refused else { return flow.submitted(refused: true) }
-            guard !session.isRepeat(text) else { return flow.submitted() }
+            guard !flow.refused else { return flow.submitted(refused: true, from: source) }
+            guard !session.isRepeat(text) else { return flow.submitted(from: source) }
             // An answer that ended with its mark has no further parts.
-            if let last = session.last, !last.isComplete { return extend(text) }
+            if let last = session.last, !last.isComplete { return extend(text, from: source) }
         }
         do {
             let spoken = try session.submit(text)
-            flow.submitted()
+            flow.submitted(from: source)
             accept()
             if let spoken {
                 // Headphones cannot feed an answer back into the microphone.
@@ -117,22 +117,22 @@ final class Model: ObservableObject {
                 shownNotice()
             }
         } catch let issue as ReplyIssue where issue.keepsReply {
-            flow.submitted()
+            flow.submitted(from: source)
             accept()
             deliveries.close(.skipped(issue))
             problem = true
             notice = issue == .long ? "Uzun yanıt, Tekrar oku’ya bas" : "Okunacak düz metin yok"
         } catch {
             // The answer being read is unrelated to a refused one, so it goes on.
-            refuse(error)
+            refuse(error, from: source)
             showsPrevious = session.last != nil
         }
     }
     /// Adds a part that came right after the previous one, as separate paragraphs do.
-    private func extend(_ text: String) {
+    private func extend(_ text: String, from source: ReplySource) {
         do {
             let spoken = try session.append(text)
-            flow.submitted()
+            flow.submitted(from: source)
             guard mode.speaks else { return shownNotice() }
             guard let spoken, !staysSilent else {
                 // The part may have been only the end mark of an answer already read.
@@ -142,12 +142,12 @@ final class Model: ObservableObject {
             deliveries.resume()
             if speaking { pending.append(spoken) } else { play(spoken, delivered: true) }
         } catch ReplyIssue.long {
-            flow.submitted()
+            flow.submitted(from: source)
             unreadRest = true
             if !speaking { finishNotice() }
         } catch {
             // The parts before this one stay and keep playing.
-            refuse(error)
+            refuse(error, from: source)
         }
     }
     /// Someone stopped this answer, or it was not read on purpose.
@@ -155,8 +155,8 @@ final class Model: ObservableObject {
         guard !deliveries.isOpen else { return false }
         return [.stopped, .skipped(.long), .skipped(.tooOften)].contains(deliveries.last)
     }
-    private func refuse(_ error: any Error) {
-        flow.submitted(refused: true)
+    private func refuse(_ error: any Error, from source: ReplySource) {
+        flow.submitted(refused: true, from: source)
         let issue = error as? ReplyIssue ?? .empty
         deliveries.reject(issue)
         switch issue {
