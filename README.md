@@ -16,6 +16,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Hands-free:** the agent delivers the answer, so you never select, copy or paste it
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
+- **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
 - **Menu bar control:** show or hide the panel, stop speech, clear the last answer
 - **Private by design:** the app has no network code and asks for no Microphone, Screen Recording or Accessibility permission
 
@@ -90,6 +91,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 | Path | Purpose |
 |---|---|
 | `Sources/SenseDiveCore` | Reply rules, modes and playback gate. Foundation only |
+| `Sources/SenseDiveCore/SpeechText.swift` | Turkish reading rules |
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
 | `Sources/SenseDive/Model.swift` | App state, modes and submissions |

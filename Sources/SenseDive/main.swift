@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 import SenseDiveCore
 import CoreAudio
@@ -64,6 +65,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(self, selector:#selector(appHidden),name:NSApplication.didHideNotification,object:nil)
         NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
+        // A voice downloaded in System Settings appears without a restart.
+        NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
+            Task { @MainActor in self?.m.refreshVoices() }
+        }
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { @MainActor in self?.m.outputChanged() }
         }

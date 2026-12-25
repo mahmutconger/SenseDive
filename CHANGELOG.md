@@ -8,6 +8,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 - The answer field has a green outline while it receives typing.
 - SenseDive returns to the app you were using a few seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
+- Turkish reading rules for dates, times, lira amounts, large numbers, percentages, negative numbers, units and common abbreviations. The text on screen does not change.
+- Voices installed while the app runs appear in the list.
 - A brake against echo loops: after three automatic reads within a minute, the next answer is kept but not read. It does not apply to wired headphones.
 - The settings window warns when sound goes to speakers.
 - The custom instruction now asks for `[son]` at the end of each answer. The app removes the mark and warns when an answer arrives without it. **Replace the instruction in Skydive to use this.** The old one keeps working without the warning.
@@ -15,6 +17,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 ### Changed
 
 - Paragraphs submitted one after another, less than four seconds apart, are read in order as one answer. Before, each one cut off the one before it. The same text sent twice in a row that quickly is read once.
+- Answers are read sentence by sentence.
 - If a paragraph is refused, the paragraphs that follow it right away are ignored too.
 
 ### Fixed
