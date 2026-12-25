@@ -64,6 +64,8 @@ public struct Session: Sendable {
     public private(set) var mode: ReplyMode
     public private(set) var revealed = false
     public private(set) var count = 0
+    /// The newest submission as it was typed, to recognize an immediate repeat.
+    private var lastPart: String?
     public var visibleText: String? { mode.showsBody || revealed ? last?.original : nil }
     public init(mode: ReplyMode) { self.mode = mode }
     public mutating func setMode(_ value: ReplyMode) {
@@ -75,10 +77,33 @@ public struct Session: Sendable {
         last = nil
         count = 0
         revealed = false
+        lastPart = nil
+    }
+    /// True if the text equals the newest submission. Only meaningful right after it:
+    /// equal answers to separate questions must both be read.
+    public func isRepeat(_ text: String) -> Bool {
+        lastPart == text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    /// Adds a further part to the current answer and returns what is new to read.
+    public mutating func append(_ text: String) throws -> String? {
+        guard let previous = last else { return try submit(text) }
+        // The filter sees both parts, so a label and its secret cannot be split.
+        let joined = try Reply(previous.original + "\n\n" + text)
+        let part = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Taking the rest of the joined text keeps code blocks that span parts silent.
+        let fresh = joined.narration.hasPrefix(previous.narration)
+            ? joined.narration.dropFirst(previous.narration.count).trimmingCharacters(in: .whitespaces)
+            : (try? Reply(part))?.narration ?? ""
+        last = joined
+        lastPart = part
+        guard mode.speaks, !fresh.isEmpty else { return nil }
+        guard !joined.isLong else { throw ReplyIssue.long }
+        return fresh
     }
     public mutating func submit(_ text: String) throws -> String? {
         let reply = try Reply(text)
         last = reply
+        lastPart = text.trimmingCharacters(in: .whitespacesAndNewlines)
         count += 1
         revealed = false
         guard mode.speaks else { return nil }

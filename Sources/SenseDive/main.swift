@@ -108,7 +108,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func scheduleHandBack() {
         cancelHandBack()
         handBack = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            // Another part of the answer may follow, so wait longer than that pause.
+            do { try await Task.sleep(for: AnswerFlow.window + .seconds(1)) } catch { return }
             self?.returnToPrevious()
         }
     }

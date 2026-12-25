@@ -11,6 +11,8 @@ final class AnswerField: NSTextView {
     var editing: (Bool) -> Void = { _ in }
     var submitted: () -> Void = {}
     private var age = DraftAge()
+    /// When the text of the current submission began to arrive.
+    private(set) var submissionStart = ContinuousClock.now
 
     func configure() {
         identifier = NSUserInterfaceItemIdentifier("SenseDiveAnswer")
@@ -87,6 +89,7 @@ final class AnswerField: NSTextView {
     }
     func submit() {
         let content = string
+        submissionStart = age.started ?? .now
         reset()
         guard !content.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
         // The insertion point stays, so an answer typed without another click still lands here.
@@ -205,7 +208,9 @@ final class ReceiverPanel: NSWindow {
         backgroundColor = .clear
         hasShadow = true
         input.configure()
-        input.commit = { [weak model] raw in model?.submit(raw) }
+        input.commit = { [weak self, weak model] raw in
+            model?.submit(raw, startedAt: self?.input.submissionStart ?? .now)
+        }
         input.editing = { [weak model] value in model?.hasDraft = value }
         input.stopAudio = { [weak model] in model?.stop() }
         focusChanged = { [weak model] value in model?.fieldFocused = value }

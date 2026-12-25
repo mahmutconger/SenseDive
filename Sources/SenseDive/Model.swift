@@ -29,6 +29,11 @@ final class Model: ObservableObject {
     @Published var voices: [AVSpeechSynthesisVoice] = []
     private let store: UserDefaults?
     private let speaker: Playback
+    private var flow = AnswerFlow()
+    /// Parts of the current answer that wait for the one being read.
+    private var pending: [String] = []
+    /// A part was kept but not read, because the whole answer became too long.
+    private var unreadRest = false
     var togglePanel: () -> Void = {}
     var settings: () -> Void = {}
     var eraseDraft: () -> Void = {}
@@ -83,10 +88,17 @@ final class Model: ObservableObject {
         rejection = nil
         problem = false
     }
-    func submit(_ text: String) {
+    func submit(_ text: String, startedAt start: ContinuousClock.Instant = .now) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if flow.follows(startedAt: start) {
+            // The rest of a refused answer may hold what the filter caught.
+            guard !flow.refused else { return flow.submitted(refused: true) }
+            guard !session.isRepeat(text) else { return flow.submitted() }
+            if session.last != nil { return extend(text) }
+        }
         do {
             let spoken = try session.submit(text)
+            flow.submitted()
             accept()
             if let spoken { play(spoken, delivered: true) }
             else {
@@ -94,39 +106,76 @@ final class Model: ObservableObject {
                 notice = "Yazılı yanıt alındı"
             }
         } catch let issue as ReplyIssue where issue.keepsReply {
+            flow.submitted()
             accept()
             deliveries.close(.skipped(issue))
             problem = true
             notice = issue == .long ? "Uzun yanıt, Tekrar oku’ya bas" : "Okunacak düz metin yok"
         } catch {
             // The answer being read is unrelated to a refused one, so it goes on.
-            let issue = error as? ReplyIssue ?? .empty
-            deliveries.reject(issue)
+            refuse(error)
             showsPrevious = session.last != nil
-            switch issue {
-            case .sensitive: rejection = "Hassas metin reddedildi"
-            case .oversize: rejection = "Yanıt çok büyük, alınmadı"
-            default: rejection = "Yanıt alınamadı"
-            }
         }
+    }
+    /// Adds a part that came right after the previous one, as separate paragraphs do.
+    private func extend(_ text: String) {
+        do {
+            let spoken = try session.append(text)
+            flow.submitted()
+            guard let spoken, !staysSilent else { return }
+            deliveries.resume()
+            if speaking { pending.append(spoken) } else { play(spoken, delivered: true) }
+        } catch ReplyIssue.long {
+            flow.submitted()
+            unreadRest = true
+            if !speaking { finishNotice() }
+        } catch {
+            // The parts before this one stay and keep playing.
+            refuse(error)
+        }
+    }
+    /// Someone stopped this answer, or it was not read on purpose.
+    private var staysSilent: Bool {
+        guard !deliveries.isOpen else { return false }
+        return deliveries.last == .stopped || deliveries.last == .skipped(.long)
+    }
+    private func refuse(_ error: any Error) {
+        flow.submitted(refused: true)
+        let issue = error as? ReplyIssue ?? .empty
+        deliveries.reject(issue)
+        switch issue {
+        case .sensitive: rejection = "Hassas metin reddedildi"
+        case .oversize: rejection = "Yanıt çok büyük, alınmadı"
+        default: rejection = "Yanıt alınamadı"
+        }
+    }
+    private func finishNotice() {
+        problem = unreadRest
+        notice = unreadRest ? "Devamı için Tekrar oku’ya bas" : "Okuma tamamlandı"
     }
     private func accept() {
         deliveries.close(.replaced)
         stop()
         deliveries.open()
+        unreadRest = false
         notice = nil
         problem = false
         rejection = nil
         showsPrevious = false
     }
     private func playbackEnded(_ end: PlaybackEnd) {
+        if end == .finished, !pending.isEmpty, let voice = currentVoice {
+            speaker.start(pending.removeFirst(), voice: voice, speed: rate)
+            return
+        }
+        pending = []
         speaking = false
         audible = false
         problem = end != .finished
         switch end {
         case .finished:
             deliveries.close(.spoken)
-            notice = "Okuma tamamlandı"
+            finishNotice()
         case .cancelled:
             deliveries.close(.speechCancelled)
             notice = "Ses kesildi"
@@ -142,6 +191,7 @@ final class Model: ObservableObject {
     /// The voice sample and "Tekrar oku" are not deliveries, so they end any open one.
     private func play(_ text: String, delivered: Bool = false) {
         guard !text.isEmpty else { return }
+        pending = []
         if !delivered { deliveries.close(.stopped) }
         rejection = nil
         guard let voice = currentVoice else {
@@ -158,10 +208,12 @@ final class Model: ObservableObject {
     }
     func demo() { play("Merhaba. Türkçe seslendirme hazır.") }
     func repeatLast() {
+        unreadRest = false
         if let s = session.last?.narration, !s.isEmpty { play(s) }
     }
     func toggleBody() { session.toggleBody() }
     func stop() {
+        pending = []
         speaker.stop()
         deliveries.close(.stopped)
         // An idle stop, such as an audio device change, must not hide the last message.
@@ -177,6 +229,8 @@ final class Model: ObservableObject {
         problem = false
         rejection = nil
         showsPrevious = false
+        unreadRest = false
+        flow.reset()
         session.clear()
         eraseDraft()
     }

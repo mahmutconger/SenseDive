@@ -12,6 +12,8 @@ public enum DeliveryOutcome: Sendable, Hashable {
 /// Answers that never reached the field cannot be counted here.
 public struct DeliveryLog: Sendable {
     public private(set) var isOpen = false
+    /// How the newest accepted answer ended.
+    public private(set) var last: DeliveryOutcome?
     public private(set) var outcomes: [DeliveryOutcome: Int] = [:]
 
     public init() {}
@@ -39,7 +41,17 @@ public struct DeliveryLog: Sendable {
     @discardableResult public mutating func close(_ outcome: DeliveryOutcome) -> Bool {
         guard isOpen else { return false }
         isOpen = false
+        last = outcome
         outcomes[outcome, default: 0] += 1
         return true
+    }
+
+    /// Reopens the newest answer because another part of it arrived.
+    public mutating func resume() {
+        guard !isOpen, let last else { return }
+        outcomes[last, default: 1] -= 1
+        if outcomes[last] == 0 { outcomes[last] = nil }
+        self.last = nil
+        isOpen = true
     }
 }

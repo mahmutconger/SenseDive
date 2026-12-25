@@ -7,7 +7,12 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 ### Added
 
 - The answer field has a green outline while it receives typing.
-- SenseDive returns to the app you were using two seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
+- SenseDive returns to the app you were using five seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
+
+### Changed
+
+- Paragraphs submitted one after another, less than four seconds apart, are read in order as one answer. Before, each one cut off the one before it. The same text sent twice in a row that quickly is read once.
+- If a paragraph is refused, the paragraphs that follow it right away are ignored too.
 
 ### Fixed
 
