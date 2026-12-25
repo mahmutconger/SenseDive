@@ -9,6 +9,7 @@ final class AnswerField: NSTextView {
     var commit: (String) -> Void = { _ in }
     var stopAudio: () -> Void = {}
     var editing: (Bool) -> Void = { _ in }
+    private var age = DraftAge()
 
     func configure() {
         identifier = NSUserInterfaceItemIdentifier("SenseDiveAnswer")
@@ -26,6 +27,14 @@ final class AnswerField: NSTextView {
         isAutomaticQuoteSubstitutionEnabled = false
         isAutomaticDashSubstitutionEnabled = false
         isContinuousSpellCheckingEnabled = false
+        isGrammarCheckingEnabled = false
+        // Nothing may add to or rewrite an answer while it is being typed.
+        inlinePredictionType = .no
+        writingToolsBehavior = .none
+        isAutomaticTextCompletionEnabled = false
+        isAutomaticLinkDetectionEnabled = false
+        isAutomaticDataDetectionEnabled = false
+        smartInsertDeleteEnabled = false
         font = .systemFont(ofSize: 15)
         textColor = .labelColor
         textContainerInset = NSSize(width:0, height:4)
@@ -38,8 +47,21 @@ final class AnswerField: NSTextView {
         textContainer?.containerSize.height = .greatestFiniteMagnitude
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        guard !selectStaleDraft() else { return }
+        super.mouseDown(with: event)
+    }
+    /// Selects an abandoned draft so the next answer replaces it instead of joining it.
+    /// Nothing is deleted until someone types.
+    @discardableResult func selectStaleDraft() -> Bool {
+        guard !string.isEmpty, age.isStale() else { return false }
+        selectAll(nil)
+        return true
+    }
     override func didChangeText() {
         super.didChangeText()
+        if string.isEmpty { age.cleared() } else { age.edited() }
         editing(!string.isEmpty)
     }
     override func insertNewline(_ sender:Any?) { submit() }
@@ -66,6 +88,7 @@ final class AnswerField: NSTextView {
     }
     func reset() {
         string = ""
+        age.cleared()
         editing(false)
         setSelectedRange(NSRange(location:0,length:0))
         scrollRangeToVisible(NSRange(location:0,length:0))
@@ -143,6 +166,7 @@ final class ReceiverPanel: NSWindow {
     override func becomeKey() {
         super.becomeKey()
         makeFirstResponder(input)
+        input.selectStaleDraft()
     }
     let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
     private var host: NSHostingView<ReceiverView>!

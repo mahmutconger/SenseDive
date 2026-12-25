@@ -68,7 +68,7 @@ final class Model: ObservableObject {
     func changeMode(_ next: ReplyMode) {
         guard next != mode else { return }
         if !next.speaks { stop() }
-        eraseDraft()
+        // A draft stays: erasing it mid-typing would submit only the rest as a full answer.
         session.setMode(next)
         store?.set(next.rawValue, forKey: "mode")
         notice = nil
