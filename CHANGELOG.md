@@ -8,6 +8,10 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 - MIT License
 
+### Fixed
+
+- Opening the app again while it runs brought the settings window forward. It now brings the answer field forward if the panel is open. A hidden panel stays hidden, and the settings window opens instead.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

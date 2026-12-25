@@ -88,8 +88,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps:true)
     }
     func applicationShouldHandleReopen(_ sender:NSApplication, hasVisibleWindows:Bool) -> Bool {
-        if window != nil { showSettings() }
-        return true
+        guard window != nil else { return true }
+        // An agent may open the app before it types, so the answer field comes first.
+        // A hidden panel stays hidden: someone may have closed it for private work.
+        guard m.panelOpen else { showSettings(); return true }
+        present()
+        receiver.input.focus()
+        return false
     }
     func applicationWillTerminate(_ notification:Notification) {
         poll?.invalidate()
