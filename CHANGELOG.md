@@ -4,6 +4,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
 ### Added
 
 - MIT License
@@ -15,6 +17,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 ### Known limits
 
 - Opening the app again while another app is in full screen takes you back to the desktop. The panel is already visible over the full screen app, so it does not need to be reopened there.
+- One typed question right after a Skydive restart was delivered and read. Voice commands and longer series are still not measured.
 
 ## [0.2.0] - 2026-12-25
 
@@ -67,6 +70,7 @@ First public version. Source only.
 - Verified end to end with a single natural question
 - Long answers, repeated sessions, voice commands and speaker echo are not measured
 
-[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/mahmutconger/SenseDive/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mahmutconger/SenseDive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mahmutconger/SenseDive/releases/tag/v0.1.0
