@@ -12,6 +12,10 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 - Opening the app again while it runs brought the settings window forward. It now brings the answer field forward if the panel is open. A hidden panel stays hidden, and the settings window opens instead.
 
+### Known limits
+
+- Opening the app again while another app is in full screen takes you back to the desktop. The panel is already visible over the full screen app, so it does not need to be reopened there.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

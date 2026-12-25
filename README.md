@@ -75,6 +75,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 - The answer field cannot verify who typed into it.
 - The secret filter blocks some patterns, such as API keys and labeled passwords. It can miss secrets, for example a password without digits written in plain prose, and it can reject harmless text.
 - Answers over 4,000 characters are kept but not read automatically. Press **Tekrar oku** (Read again) to hear them. Submissions over 32 KB are refused.
+- The panel stays visible over apps in full screen. Opening SenseDive again from there takes you back to the desktop.
 
 ## Development
 
