@@ -18,10 +18,16 @@ public struct Reply: Sendable, Equatable {
     /// Longer answers are kept, but only read when the user asks.
     public static let autoReadLimit = 4000
     public var isLong: Bool { original.count > Self.autoReadLimit }
+    /// True if the text ended with the mark that the custom instruction asks for.
+    public let isComplete: Bool
+    private static let endMark = #"(?i)\s*\[son\]\s*$"#
 
     public init(_ raw: String) throws {
         guard raw.utf8.count <= 32_768 else { throw ReplyIssue.oversize }
-        let clean = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let mark = raw.range(of: Self.endMark, options: .regularExpression)
+        isComplete = mark != nil
+        // The mark goes first, so it cannot hide a bare code from the filter.
+        let clean = raw[..<(mark?.lowerBound ?? raw.endIndex)].trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { throw ReplyIssue.empty }
         guard !SecretFilter.matches(clean) else { throw ReplyIssue.sensitive }
         original = clean
@@ -66,6 +72,10 @@ public struct Session: Sendable {
     public private(set) var count = 0
     /// The newest submission as it was typed, to recognize an immediate repeat.
     private var lastPart: String?
+    /// Skydive has sent the end mark, so its custom instruction asks for it.
+    private var knowsEndMark = false
+    /// The end mark is missing although earlier answers had it.
+    public var mayBeCut: Bool { knowsEndMark && last?.isComplete == false }
     public var visibleText: String? { mode.showsBody || revealed ? last?.original : nil }
     public init(mode: ReplyMode) { self.mode = mode }
     public mutating func setMode(_ value: ReplyMode) {
@@ -95,6 +105,7 @@ public struct Session: Sendable {
             ? joined.narration.dropFirst(previous.narration.count).trimmingCharacters(in: .whitespaces)
             : (try? Reply(part))?.narration ?? ""
         last = joined
+        if joined.isComplete { knowsEndMark = true }
         lastPart = part
         guard mode.speaks, !fresh.isEmpty else { return nil }
         guard !joined.isLong else { throw ReplyIssue.long }
@@ -103,6 +114,7 @@ public struct Session: Sendable {
     public mutating func submit(_ text: String) throws -> String? {
         let reply = try Reply(text)
         last = reply
+        if reply.isComplete { knowsEndMark = true }
         lastPart = text.trimmingCharacters(in: .whitespacesAndNewlines)
         count += 1
         revealed = false
