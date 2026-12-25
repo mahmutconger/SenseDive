@@ -151,6 +151,7 @@ struct Console: View {
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .textSelection(.enabled)
             }.frame(height:63)
+            Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {
                 Button(action:m.repeatLast) { Label("Tekrar oku",systemImage:"arrow.counterclockwise") }
                     .disabled(m.session.last?.narration.isEmpty != false)

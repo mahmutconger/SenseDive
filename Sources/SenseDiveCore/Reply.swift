@@ -6,7 +6,7 @@ public enum ReplyMode: String, Sendable, CaseIterable {
     public var showsBody: Bool { self != .audio }
 }
 
-public enum ReplyIssue: Error, Equatable {
+public enum ReplyIssue: Error, Hashable {
     case empty, long, sensitive, noProse
 }
 

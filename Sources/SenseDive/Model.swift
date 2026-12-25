@@ -11,6 +11,9 @@ final class Model: ObservableObject {
     @Published var panelOpen = false
     @Published var hasDraft = false
     @Published var speaking = false
+    /// True once the system reports that speech began. `speaking` also covers the wait before it.
+    @Published private(set) var audible = false
+    @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
     @Published var problem = false
     @Published var voiceID: String { didSet { store?.set(voiceID, forKey: "voice") } }
@@ -26,10 +29,15 @@ final class Model: ObservableObject {
     var mode: ReplyMode { session.mode }
     var currentVoice: AVSpeechSynthesisVoice? { voices.first(where: { $0.identifier == voiceID }) ?? voices.first }
     var status: String {
-        if speaking { return "Okunuyor" }
+        if speaking { return audible ? "Okunuyor" : "Ses hazırlanıyor" }
         if let notice { return notice }
         if session.count > 0 { return mode.speaks ? "Son yanıt alındı" : "Yazılı yanıt" }
         return mode.speaks ? "Yanıt bekliyor" : "Ses kapalı"
+    }
+    /// Counts since launch. Never includes answer text.
+    var tally: String {
+        guard deliveries.received > 0 else { return "Bu açılışta henüz yanıt gelmedi" }
+        return "Bu açılışta \(deliveries.received) yanıt geldi · \(deliveries.spoken) okundu · \(deliveries.rejected) reddedildi"
     }
     init(verification: Meter? = nil) {
         let prefs: UserDefaults? = verification == nil ? .standard : nil
@@ -39,12 +47,8 @@ final class Model: ObservableObject {
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         speaker = Playback(meter: verification)
-        speaker.completed = { [weak self] ok in
-            self?.speaking = false
-            self?.problem = !ok
-            self?.notice = ok ? "Okuma tamamlandı" : "Ses kesildi"
-            self?.onFinish?(ok)
-        }
+        speaker.began = { [weak self] in self?.audible = true }
+        speaker.completed = { [weak self] end in self?.playbackEnded(end) }
         refreshVoices()
     }
 
@@ -72,11 +76,17 @@ final class Model: ObservableObject {
     }
     func submit(_ text: String) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        deliveries.close(.replaced)
         stop()
+        deliveries.open()
         do {
-            if let spoken = try session.submit(text) { play(spoken) }
-            else { notice = "Yazılı yanıt alındı" }
+            if let spoken = try session.submit(text) { play(spoken, delivered: true) }
+            else {
+                deliveries.close(.shown)
+                notice = "Yazılı yanıt alındı"
+            }
         } catch {
+            deliveries.close(.rejected(error as? ReplyIssue ?? .empty))
             problem = true
             switch error {
             case ReplyIssue.sensitive: notice = "Hassas metin reddedildi"
@@ -86,15 +96,39 @@ final class Model: ObservableObject {
             }
         }
     }
-    private func play(_ text: String) {
+    private func playbackEnded(_ end: PlaybackEnd) {
+        speaking = false
+        audible = false
+        problem = end != .finished
+        switch end {
+        case .finished:
+            deliveries.close(.spoken)
+            notice = "Okuma tamamlandı"
+        case .cancelled:
+            deliveries.close(.speechCancelled)
+            notice = "Ses kesildi"
+        case .neverStarted:
+            deliveries.close(.speechNeverStarted)
+            notice = "Ses başlamadı"
+        case .timedOut:
+            deliveries.close(.speechTimedOut)
+            notice = "Okuma süresi aşıldı"
+        }
+        onFinish?(end == .finished)
+    }
+    /// The voice sample and "Tekrar oku" are not deliveries, so they end any open one.
+    private func play(_ text: String, delivered: Bool = false) {
         guard !text.isEmpty else { return }
+        if !delivered { deliveries.close(.stopped) }
         guard let voice = currentVoice else {
+            deliveries.close(.noVoice)
             problem = true
             notice = "Türkçe ses yükleyin"
             return
         }
         notice = nil
         problem = false
+        audible = false
         speaking = true
         speaker.start(text, voice: voice, speed: rate)
     }
@@ -105,8 +139,10 @@ final class Model: ObservableObject {
     func toggleBody() { session.toggleBody() }
     func stop() {
         speaker.stop()
+        deliveries.close(.stopped)
         notice = speaking ? "Durduruldu" : nil
         speaking = false
+        audible = false
         problem = false
     }
     func clear() {

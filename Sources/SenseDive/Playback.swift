@@ -2,11 +2,20 @@ import AVFoundation
 import SenseDiveCore
 import Foundation
 
+enum PlaybackEnd: Sendable {
+    case finished, cancelled, neverStarted, timedOut
+}
+
 private final class SpeechEvents: NSObject, AVSpeechSynthesizerDelegate, Sendable {
-    let done: @Sendable (Bool) -> Void
-    init(done: @escaping @Sendable (Bool) -> Void) { self.done = done }
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(true) }
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(false) }
+    let began: @Sendable () -> Void
+    let done: @Sendable (PlaybackEnd) -> Void
+    init(began: @escaping @Sendable () -> Void, done: @escaping @Sendable (PlaybackEnd) -> Void) {
+        self.began = began
+        self.done = done
+    }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) { began() }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(.finished) }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(.cancelled) }
 }
 
 @MainActor
@@ -15,8 +24,10 @@ final class Playback {
     private var engine: AVSpeechSynthesizer?
     private var events: SpeechEvents?
     private var timeout: Task<Void, Never>?
+    private var startLimit: Task<Void, Never>?
     private let meter: Meter?
-    var completed: ((Bool) -> Void)?
+    var began: (() -> Void)?
+    var completed: ((PlaybackEnd) -> Void)?
 
     init(meter: Meter? = nil) { self.meter = meter }
 
@@ -24,9 +35,13 @@ final class Playback {
         stop()
         let id = gate.begin()
         let synth = AVSpeechSynthesizer()
-        let observer = SpeechEvents { [weak self] success in
-            Task { @MainActor in self?.finish(id, success: success) }
-        }
+        let observer = SpeechEvents(
+            began: { [weak self] in
+                Task { @MainActor in self?.begin(id) }
+            },
+            done: { [weak self] end in
+                Task { @MainActor in self?.finish(id, end) }
+            })
         engine = synth
         events = observer
         synth.delegate = observer
@@ -36,23 +51,40 @@ final class Playback {
         timeout = Task { [weak self] in
             do {
                 try await Task.sleep(for: .seconds(15 + Double(text.count) * 0.65))
-                self?.finish(id, success: false)
+                self?.finish(id, .timedOut)
             } catch {}
+        }
+        // Offline rendering may not report a start, so only real playback has this limit.
+        if meter == nil {
+            startLimit = Task { [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(10))
+                    self?.finish(id, .neverStarted)
+                } catch {}
+            }
         }
         // The offline verification path generates real samples but never plays them.
         if let meter { synth.write(u) { meter.observe($0) } }
         else { synth.speak(u) }
     }
 
-    private func finish(_ id: UUID, success: Bool) {
+    private func begin(_ id: UUID) {
+        guard gate.active == id else { return }
+        startLimit?.cancel()
+        startLimit = nil
+        began?()
+    }
+    private func finish(_ id: UUID, _ end: PlaybackEnd) {
         guard gate.finish(id) else { return }
         stop()
-        completed?(success)
+        completed?(end)
     }
     func stop() {
         gate.stop()
         timeout?.cancel()
         timeout = nil
+        startLimit?.cancel()
+        startLimit = nil
         engine?.delegate = nil
         engine?.stopSpeaking(at: .immediate)
         events = nil
