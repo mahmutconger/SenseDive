@@ -15,6 +15,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The app that was in front before SenseDive. Only used to return to it.
     private var previous: NSRunningApplication?
     private var handBack: Task<Void, Never>?
+    /// The panel was open when the whole app was hidden, so it returns with the app.
+    private var panelHiddenWithApp = false
     private var outputAddress = AudioObjectPropertyAddress(
         mSelector: kAudioHardwarePropertyDefaultOutputDevice,
         mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
@@ -59,6 +61,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             nc.addObserver(self, selector:#selector(clear), name:name, object:nil)
         }
+        NotificationCenter.default.addObserver(self, selector:#selector(appHidden),name:NSApplication.didHideNotification,object:nil)
+        NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { @MainActor in self?.m.stop() }
@@ -116,8 +120,26 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         previous.activate(from: .current, options: [])
     }
 
-    private func present() { receiver.present(); m.panelOpen = true }
-    private func hide() { m.stop(); receiver.hide(); m.panelOpen = false }
+    @objc private func appHidden() {
+        panelHiddenWithApp = m.panelOpen
+        m.panelOpen = false
+    }
+    @objc private func appShown() {
+        if panelHiddenWithApp { m.panelOpen = true }
+        panelHiddenWithApp = false
+    }
+    private func present() {
+        // A window of a hidden app stays invisible even when it is ordered front.
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        receiver.present()
+        m.panelOpen = true
+    }
+    private func hide() {
+        m.stop()
+        receiver.hide()
+        m.panelOpen = false
+        panelHiddenWithApp = false
+    }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc func stop() { m.stop() }
     @objc func clear() { m.clear() }

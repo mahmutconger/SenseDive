@@ -12,6 +12,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 ### Fixed
 
 - The insertion point left the field after each answer, so the next one could be lost if it was typed without a click.
+- Hiding the app with Command-H left the panel marked as visible, and the panel did not appear when Skydive opened.
 
 ## [0.2.1] - 2026-12-25
 
