@@ -25,6 +25,7 @@ final class Playback {
     private var events: SpeechEvents?
     private var timeout: Task<Void, Never>?
     private var startLimit: Task<Void, Never>?
+    private var awake: (any NSObjectProtocol)?
     private let meter: Meter?
     var began: (() -> Void)?
     var completed: ((PlaybackEnd) -> Void)?
@@ -56,6 +57,9 @@ final class Playback {
         }
         // Offline rendering may not report a start, so only real playback has this limit.
         if meter == nil {
+            // An idle display would turn off mid-answer, and that clears the answer.
+            awake = ProcessInfo.processInfo.beginActivity(
+                options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Reading an answer aloud")
             startLimit = Task { [weak self] in
                 do {
                     try await Task.sleep(for: .seconds(10))
@@ -85,6 +89,8 @@ final class Playback {
         timeout = nil
         startLimit?.cancel()
         startLimit = nil
+        if let awake { ProcessInfo.processInfo.endActivity(awake) }
+        awake = nil
         engine?.delegate = nil
         engine?.stopSpeaking(at: .immediate)
         events = nil

@@ -4,10 +4,27 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- Session counts of received, read and refused answers in the settings window. Answer text is never recorded.
+- "Ses hazırlanıyor" (preparing speech) status until the system reports that speech began, and an error if it does not begin within 10 seconds
+
 ### Changed
+
+- Answers over 4,000 characters are kept and can be read on request instead of being lost.
+- The secret filter needs a value next to a label such as "password". Explanations about passwords and bare years are no longer refused. A password without digits written in plain prose can pass.
 
 - The app is now called SenseDive everywhere, including the panel title. **Update the Skydive custom instruction** when you upgrade from 0.1.0.
 - New bundle identifier `io.github.mahmutconger.SenseDive`. Mode, voice and speed settings start fresh.
+
+### Fixed
+
+- An unsent draft could join the next answer. A draft left alone for 30 seconds is now selected on focus and replaced by new text.
+- Changing the reply mode while text was arriving cut off its beginning.
+- A refused answer stopped the one being read, and the older answer looked like the new one.
+- The display could sleep during a long answer, which stopped speech and cleared the answer.
+- An audio device change could hide the last error message.
+- Uppercase Turkish labels such as "ŞİFRE" bypassed the secret filter.
 
 ## [0.1.0] - 2026-12-25
 
