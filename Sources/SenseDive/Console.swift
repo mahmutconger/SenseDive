@@ -1,6 +1,6 @@
 import AVFoundation
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 
 enum Palette {
     static let green = Color(nsColor: NSColor(name: nil) { appearance in
@@ -18,7 +18,7 @@ private struct Header: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 9) {
-                Text("Duyum").font(.system(size: 32, weight:.bold,design:.rounded))
+                Text("SenseDive").font(.system(size: 32, weight:.bold,design:.rounded))
                 HStack(spacing: 7) {
                     Circle().fill(m.running ? Palette.mint : .white.opacity(0.55)).frame(width: 7,height: 7)
                     Text(m.running ? "Skydive açık" : "Skydive kapalı")
@@ -75,7 +75,7 @@ struct Console: View {
                     NSPasteboard.general.clearContents()
                     copied = NSPasteboard.general.setString(Model.instructions, forType:.string)
                 }
-                Text("2. Panel açıkken Skydive’a yazılı bir soru sor. Duyum yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
+                Text("2. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
                 Text("3. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
@@ -99,9 +99,9 @@ struct Console: View {
                     }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            Text(m.mode == .audio ? "Duyum yanıtı gizler. Skydive’ın kendi yazısı görünebilir." :
+            Text(m.mode == .audio ? "SenseDive yanıtı gizler. Skydive’ın kendi yazısı görünebilir." :
                     m.mode == .text ? "Gelen yanıt gösterilir. Otomatik ses kapalı." :
-                    "Duyum’a gelen yanıt gösterilir ve otomatik okunur.")
+                    "SenseDive’a gelen yanıt gösterilir ve otomatik okunur.")
                 .font(.callout).foregroundStyle(.secondary)
         }
     }
@@ -145,7 +145,7 @@ struct Console: View {
             }
             ScrollView {
                 Text(m.session.visibleText ?? (m.session.last == nil ?
-                    "Skydive, Duyum panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
+                    "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
                 .font(.system(size:14)).lineSpacing(3)
                 .foregroundStyle(m.session.visibleText == nil ? Color.secondary : Color.primary)
                 .frame(maxWidth:.infinity,alignment:.leading)

@@ -1,5 +1,5 @@
 import Testing
-import DuyumCore
+import SenseDiveCore
 
 @Test func threeModes() throws {
     for mode in ReplyMode.allCases {

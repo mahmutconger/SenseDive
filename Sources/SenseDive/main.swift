@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 import CoreAudio
 
 @MainActor
@@ -30,7 +30,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
                           styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
                           backing:.buffered,defer:false)
-        window.title = "Duyum • Ayarlar"
+        window.title = "SenseDive • Ayarlar"
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -102,22 +102,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let i = menu.addItem(withTitle:title,action:selector,keyEquivalent:"")
             i.target = self
         }
-        action("Duyum ayarları…",#selector(showSettings))
+        action("SenseDive ayarları…",#selector(showSettings))
         action(m.panelOpen ? "Paneli gizle":"Paneli aç",#selector(togglePanel))
         action("Sesi durdur",#selector(stop))
         action("Yanıtı temizle",#selector(clear))
         menu.addItem(.separator())
-        menu.addItem(withTitle:"Duyum’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        menu.addItem(withTitle:"SenseDive’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
     }
     private func menus() {
         let bar = NSMenu()
         let appMenu = NSMenu()
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
-        appMenu.addItem(withTitle:"Duyum ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
+        appMenu.addItem(withTitle:"SenseDive ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
         appMenu.addItem(withTitle:"Paneli göster / gizle",action:#selector(togglePanel),keyEquivalent:"p").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle:"Duyum’u gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appMenu.addItem(withTitle:"Duyum’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        appMenu.addItem(withTitle:"SenseDive’ı gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:"SenseDive’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let edit = NSMenu(title:"Düzen")
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
         for (title, action, key) in [
@@ -130,8 +130,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         windows.addItem(withTitle:"Pencereyi kapat",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         NSApp.mainMenu = bar
         let tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
-        tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"Duyum")
-        tray.button?.toolTip = "Duyum"
+        tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"SenseDive")
+        tray.button?.toolTip = "SenseDive"
         let menu = NSMenu()
         menu.delegate = self
         tray.menu = menu

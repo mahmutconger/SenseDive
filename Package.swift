@@ -2,15 +2,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "Duyum",
+    name: "SenseDive",
     platforms: [.macOS(.v26)],
     products: [
-        .executable(name: "Duyum", targets: ["Duyum"]),
-        .library(name: "DuyumCore", targets: ["DuyumCore"])
+        .executable(name: "SenseDive", targets: ["SenseDive"]),
+        .library(name: "SenseDiveCore", targets: ["SenseDiveCore"])
     ],
     targets: [
-        .target(name: "DuyumCore"),
-        .executableTarget(name: "Duyum", dependencies: ["DuyumCore"]),
-        .testTarget(name: "DuyumCoreTests", dependencies: ["DuyumCore"])
+        .target(name: "SenseDiveCore"),
+        .executableTarget(name: "SenseDive", dependencies: ["SenseDiveCore"]),
+        .testTarget(name: "SenseDiveCoreTests", dependencies: ["SenseDiveCore"])
     ]
 )

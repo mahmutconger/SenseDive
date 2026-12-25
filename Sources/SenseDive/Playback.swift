@@ -1,5 +1,5 @@
 import AVFoundation
-import DuyumCore
+import SenseDiveCore
 import Foundation
 
 private final class SpeechEvents: NSObject, AVSpeechSynthesizerDelegate, Sendable {

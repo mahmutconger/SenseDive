@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import DuyumCore
+import SenseDiveCore
 
 // The editor owns its text storage even while inactive. Return and the
 // accessibility confirm action share one commit path.
@@ -11,7 +11,7 @@ final class AnswerField: NSTextView {
     var editing: (Bool) -> Void = { _ in }
 
     func configure() {
-        identifier = NSUserInterfaceItemIdentifier("DuyumAnswer")
+        identifier = NSUserInterfaceItemIdentifier("SenseDiveAnswer")
         setAccessibilityLabel("Yanıt")
         setAccessibilityHelp("Yanıtı buraya yazın, Return ile gönderin.")
         isRichText = false
@@ -92,7 +92,7 @@ struct ReceiverView: View {
         VStack(spacing: 9) {
             HStack(spacing: 8) {
                 Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.green)
-                Text("Duyum").font(.system(size: 15,weight: .bold))
+                Text("SenseDive").font(.system(size: 15,weight: .bold))
                 Circle().fill(model.problem ? Color.orange : Palette.green).frame(width: 6,height: 6)
                 Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
@@ -102,7 +102,7 @@ struct ReceiverView: View {
                 }
                 Button(action: model.settings) {
                     Image(systemName: "slider.horizontal.3").frame(width: 22,height: 22)
-                }.accessibilityLabel("Duyum ayarları").help("Duyum ayarları")
+                }.accessibilityLabel("SenseDive ayarları").help("SenseDive ayarları")
                 Button(action: model.togglePanel) {
                     Image(systemName: "xmark").frame(width: 20,height: 22)
                 }.accessibilityLabel("Paneli gizle").help("Paneli gizle ve sesi durdur")
@@ -150,8 +150,8 @@ final class ReceiverPanel: NSWindow {
     init(model: Model) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 404, height: 92),
                    styleMask: [.borderless], backing: .buffered, defer: false)
-        title = "Duyum"
-        setAccessibilityLabel("Duyum")
+        title = "SenseDive"
+        setAccessibilityLabel("SenseDive")
         level = .floating
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
