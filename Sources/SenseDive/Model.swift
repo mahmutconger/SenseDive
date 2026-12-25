@@ -10,6 +10,8 @@ final class Model: ObservableObject {
     @Published var running = false
     @Published var panelOpen = false
     @Published var hasDraft = false
+    /// True while the panel receives typing.
+    @Published var fieldFocused = false
     @Published var speaking = false
     /// True once the system reports that speech began. `speaking` also covers the wait before it.
     @Published private(set) var audible = false

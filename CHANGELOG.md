@@ -4,6 +4,14 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- The answer field has a green outline while it receives typing.
+
+### Fixed
+
+- The insertion point left the field after each answer, so the next one could be lost if it was typed without a click.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added
