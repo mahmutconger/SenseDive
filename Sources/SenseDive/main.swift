@@ -221,7 +221,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             action(String(localized: "Sonraki cümle"),#selector(nextSentence))
         }
         action(String(localized: "Sesi durdur"),#selector(stop))
-        action(String(localized: "Yanıtı temizle"),#selector(clear))
+        action(String(localized: "Yanıtları temizle"),#selector(clear))
         menu.addItem(.separator())
         menu.addItem(withTitle:String(localized: "SenseDive’dan çık"), action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
     }

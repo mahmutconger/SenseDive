@@ -167,7 +167,7 @@ struct Console: View {
     private var reply: some View {
         VStack(alignment:.leading,spacing:8) {
             HStack {
-                Text(m.showsPrevious ? "Önceki yanıt" : "Son yanıt").font(.headline)
+                Text(m.showsEarlier ? "Önceki yanıt" : "Son yanıt").font(.headline)
                 if m.session.count > 0 {
                     Text(verbatim: "\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
@@ -187,12 +187,19 @@ struct Console: View {
             }.frame(height:63)
             Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button(action:m.repeatLast) { Label(m.showsPrevious ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise") }
+                Button(action:m.repeatLast) { Label(m.showsEarlier ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise") }
                     .disabled(m.session.last?.narration.isEmpty != false)
                 if !m.mode.showsBody && m.session.last != nil {
                     Button(m.session.revealed ? "Gizle":"Metni göster",action:m.toggleBody)
                 }
                 Spacer()
+                if m.session.answers.count > 1 {
+                    Menu {
+                        Picker("Son yanıtlar",selection:Binding(get:{ m.session.currentID ?? 0 },set:{ m.recall($0) })) {
+                            ForEach(m.session.answers.reversed()) { answer in Text(verbatim:m.title(answer)).tag(answer.id) }
+                        }.pickerStyle(.inline).labelsHidden()
+                    } label: { Label("Son yanıtlar",systemImage:"clock") }.fixedSize()
+                }
                 Button(action:m.clear) { Label("Temizle",systemImage:"trash") }.disabled(m.session.last == nil)
             }
         }.padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }

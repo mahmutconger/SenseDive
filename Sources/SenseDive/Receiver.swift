@@ -165,7 +165,7 @@ struct ReceiverView: View {
                 .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
             if let body = model.panelText {
                 Button(action: model.settings) {
-                    Text(model.showsPrevious ? String(localized: "Önceki: \(body)") : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                    Text(model.showsEarlier ? String(localized: "Önceki: \(body)") : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
             } else {
                 Text(model.session.last != nil ? "Yanıt gizli" :

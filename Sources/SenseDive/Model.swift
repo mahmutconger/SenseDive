@@ -29,6 +29,8 @@ final class Model: ObservableObject {
     @Published private(set) var rejection: String?
     /// True when the answer on screen is older than the newest submission.
     @Published private(set) var showsPrevious = false
+    /// Not the newest submission, because that one was refused or an older answer was chosen.
+    var showsEarlier: Bool { showsPrevious || session.showsOlder }
     var alert: Bool { problem || rejection != nil }
     @Published var voiceID: String { didSet { store?.set(voiceID, forKey: "voice") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
@@ -80,6 +82,7 @@ final class Model: ObservableObject {
             return String(localized: "Okunuyor · \(name)")
         }
         if let notice { return notice }
+        if session.showsOlder { return String(localized: "Önceki yanıt") }
         if session.count > 0 { return mode.speaks ? String(localized: "Son yanıt alındı") : String(localized: "Yazılı yanıt") }
         return mode.speaks ? String(localized: "Yanıt bekliyor") : String(localized: "Ses kapalı")
     }
@@ -139,7 +142,8 @@ final class Model: ObservableObject {
             guard !flow.refused else { return flow.submitted(refused: true, from: source) }
             guard !session.isRepeat(text) else { return flow.submitted(from: source) }
             // An answer that ended with its mark has no further parts.
-            if let last = session.last, !last.isComplete { return extend(text, from: source) }
+            // Nor does an older one that is on screen again.
+            if let last = session.last, !last.isComplete, !session.showsOlder { return extend(text, from: source) }
         }
         do {
             let spoken = try session.submit(text)
@@ -324,6 +328,25 @@ final class Model: ObservableObject {
         if let s = session.last?.narration, !s.isEmpty { play(Part(text: s, offset: 0)) }
     }
     func toggleBody() { session.toggleBody() }
+    /// Shows an older answer. "Tekrar oku" then reads it.
+    func recall(_ id: Int) {
+        guard id != session.currentID else { return }
+        stop()
+        // `flow` stays as it is, so the rest of a refused answer is still ignored.
+        session.recall(id)
+        notice = nil
+        problem = false
+        rejection = nil
+        showsPrevious = false
+        unreadRest = false
+    }
+    /// Voice-only mode hides the text here too.
+    func title(_ answer: Answer) -> String {
+        let time = answer.date.formatted(date: .omitted, time: .standard)
+        guard mode.showsBody else { return time }
+        let text = answer.reply.narration.isEmpty ? answer.reply.original : answer.reply.narration
+        return time + " · " + (text.count > 45 ? text.prefix(45) + "…" : text)
+    }
     /// Pauses, goes on, or reads the last answer again when nothing is being read.
     func toggleSpeech() {
         guard speaking else { return repeatLast() }

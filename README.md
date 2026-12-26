@@ -26,7 +26,8 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
-- **Menu bar control:** show or hide the panel, stop speech, clear the last answer
+- **Recent answers:** go back to one of the last ten answers and hear it again
+- **Menu bar control:** show or hide the panel, stop speech, clear the answers
 - **Private by design:** the app has no network code and asks for no Microphone, Screen Recording or Accessibility permission
 
 ## How it works
@@ -81,7 +82,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 
 ## Privacy and limits
 
-- Only the last answer is kept, in memory. It is cleared on screen lock, sleep and quit, and when Skydive closes.
+- Only the last ten answers are kept, in memory and never on disk. All of them are cleared on screen lock, sleep and quit, and when Skydive closes.
 - Your pronunciations are stored in the app's preferences on your Mac. They never come from answers.
 - The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.

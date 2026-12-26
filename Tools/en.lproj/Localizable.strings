@@ -60,7 +60,7 @@
 "Paneli aç" = "Show Panel";
 "Paneli gizle" = "Hide Panel";
 "Paneli göster / gizle" = "Show or Hide Panel";
-"Yanıtı temizle" = "Clear Answer";
+"Yanıtları temizle" = "Clear Answers";
 "SenseDive’ı gizle" = "Hide SenseDive";
 "SenseDive’dan çık" = "Quit SenseDive";
 "Düzen" = "Edit";
@@ -95,6 +95,7 @@
 "Okuma hızı" = "Reading speed";
 "Başka dildeki yanıtları o dilin sesiyle oku" = "Read answers in other languages with their own voice";
 "Son yanıt" = "Last answer";
+"Son yanıtlar" = "Recent answers";
 "Önceki yanıt" = "Previous answer";
 "Yanıt gizli." = "Answer hidden.";
 "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." = "The answer appears here when Skydive types it into the “Yanıt” field of the SenseDive panel and presses Return.";
