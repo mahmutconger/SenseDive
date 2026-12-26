@@ -174,14 +174,15 @@ struct Console: View {
                 Spacer()
                 Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
-            ScrollView {
-                Text(m.session.visibleText ?? (m.session.last == nil ?
-                    String(localized: "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür.") :
-                    String(localized: "Yanıt gizli.")))
-                .font(.system(size:14)).lineSpacing(3)
-                .foregroundStyle(m.session.visibleText == nil ? Color.secondary : Color.primary)
-                .frame(maxWidth:.infinity,alignment:.leading)
-                .textSelection(.enabled)
+            Group {
+                if let text = m.session.visibleText {
+                    AnswerText(text:text,sentence:m.sentence)
+                } else {
+                    Text(m.session.last == nil ?
+                        "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli.")
+                        .font(.system(size:14)).lineSpacing(3).foregroundStyle(.secondary)
+                        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
+                }
             }.frame(height:63)
             Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {

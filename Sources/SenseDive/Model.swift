@@ -18,6 +18,8 @@ final class Model: ObservableObject {
     /// True once the system reports that speech began. `speaking` also covers the wait before it.
     @Published private(set) var audible = false
     @Published private(set) var paused = false
+    /// The sentence being read, as a place in the last answer.
+    @Published private(set) var sentence: Range<Int>?
     @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
     @Published var problem = false
@@ -47,7 +49,14 @@ final class Model: ObservableObject {
     private var brake = EchoBrake()
     @Published private(set) var output = AudioOutput.current
     /// Parts of the current answer that wait for the one being read.
-    private var pending: [String] = []
+    private var pending: [Part] = []
+    /// What is being read now.
+    private var part: Part?
+    private struct Part {
+        let text: String
+        /// Where it begins in the narration of the last answer. Nil for text that is not in it.
+        let offset: Int?
+    }
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
     var togglePanel: () -> Void = {}
@@ -81,7 +90,10 @@ final class Model: ObservableObject {
         pronunciations = prefs?.data(forKey: "pronunciations")
             .flatMap { try? JSONDecoder().decode([Pronunciation].self, from: $0) } ?? []
         speaker = Playback(meter: verification)
-        speaker.began = { [weak self] in self?.audible = true }
+        speaker.began = { [weak self] place in
+            self?.audible = true
+            self?.mark(place)
+        }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
         refreshVoices()
     }
@@ -130,7 +142,7 @@ final class Model: ObservableObject {
                     notice = String(localized: "Çok sık yanıt, Tekrar oku’ya bas")
                     return
                 }
-                play(spoken, delivered: true)
+                play(Part(text: spoken, offset: 0), delivered: true)
             } else {
                 deliveries.close(.shown)
                 shownNotice()
@@ -159,7 +171,8 @@ final class Model: ObservableObject {
                 return
             }
             deliveries.resume()
-            if speaking { pending.append(spoken) } else { play(spoken, delivered: true) }
+            let part = Part(text: spoken, offset: session.last?.offset(ofEnding: spoken))
+            if speaking { pending.append(part) } else { play(part, delivered: true) }
         } catch ReplyIssue.long {
             flow.submitted(from: source)
             unreadRest = true
@@ -207,13 +220,14 @@ final class Model: ObservableObject {
     }
     private func playbackEnded(_ end: PlaybackEnd) {
         if end == .finished, !pending.isEmpty, let voice = currentVoice {
-            speaker.start(pending.removeFirst(), voice: voice, speed: rate, pronunciations: pronunciations)
+            speak(pending.removeFirst(), voice)
             return
         }
         pending = []
         speaking = false
         audible = false
         paused = false
+        sentence = nil
         problem = end != .finished
         switch end {
         case .finished:
@@ -232,8 +246,8 @@ final class Model: ObservableObject {
         onFinish?(end == .finished)
     }
     /// The voice sample and "Tekrar oku" are not deliveries, so they end any open one.
-    private func play(_ text: String, delivered: Bool = false) {
-        guard !text.isEmpty else { return }
+    private func play(_ part: Part, delivered: Bool = false) {
+        guard !part.text.isEmpty else { return }
         pending = []
         if !delivered { deliveries.close(.stopped) }
         rejection = nil
@@ -248,14 +262,30 @@ final class Model: ObservableObject {
         audible = false
         paused = false
         speaking = true
-        speaker.start(text, voice: voice, speed: rate, pronunciations: pronunciations)
+        speak(part, voice)
     }
-    func demo() { play("Merhaba. Türkçe seslendirme hazır.") }
-    func hear(_ entry: Pronunciation) { play(entry.written) }
+    private func speak(_ part: Part, _ voice: AVSpeechSynthesisVoice) {
+        self.part = part
+        sentence = nil
+        speaker.start(part.text, voice: voice, speed: rate, pronunciations: pronunciations)
+    }
+    private func mark(_ place: Range<Int>?) {
+        guard let place, let part, let offset = part.offset else { return sentence = nil }
+        sentence = session.last?.place(of: place, in: part.text, at: offset)
+    }
+    /// The panel has one line, so it follows the sentence being read.
+    var panelText: String? {
+        guard let text = session.visibleText else { return nil }
+        guard let sentence, sentence.upperBound <= text.utf16.count else { return text }
+        return (text as NSString).substring(with: NSRange(sentence))
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+    }
+    func demo() { play(Part(text: "Merhaba. Türkçe seslendirme hazır.", offset: nil)) }
+    func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil)) }
     func repeatLast() {
         unreadRest = false
         brake.reset()
-        if let s = session.last?.narration, !s.isEmpty { play(s) }
+        if let s = session.last?.narration, !s.isEmpty { play(Part(text: s, offset: 0)) }
     }
     func toggleBody() { session.toggleBody() }
     /// Pauses, goes on, or reads the last answer again when nothing is being read.
@@ -300,6 +330,8 @@ final class Model: ObservableObject {
     }
     func stop() {
         pending = []
+        part = nil
+        sentence = nil
         speaker.stop()
         deliveries.close(.stopped)
         // An idle stop, such as an audio device change, must not hide the last message.

@@ -1,4 +1,5 @@
 import Foundation
+import TurkishSpeechText
 
 public enum ReplyMode: String, Sendable, CaseIterable {
     case text = "Yazılı", audio = "Sesli", both = "İkisi"
@@ -16,7 +17,9 @@ public enum ReplyIssue: Error, Hashable {
 
 public struct Reply: Sendable, Equatable {
     public let original: String
-    public let narration: String
+    public var narration: String { tracked.text }
+    /// The narration, with the place of each piece in `original`.
+    private let tracked: TrackedText
     /// Longer answers are kept, but only read when the user asks.
     public static let autoReadLimit = 4000
     public var isLong: Bool { original.count > Self.autoReadLimit }
@@ -33,18 +36,32 @@ public struct Reply: Sendable, Equatable {
         guard !clean.isEmpty else { throw ReplyIssue.empty }
         guard !SecretFilter.matches(clean) else { throw ReplyIssue.sensitive }
         original = clean
-        var text = clean
+        var text = TrackedText(clean)
         for (pattern, replacement) in [
             (#"(?s)(?:```|~~~).*?(?:```|~~~|$)"#, " "),
-            (#"\[([^\]]+)\]\([^)]+\)"#, "$1"),
+            (#"\[([^\]]+)\]\([^)]+\)"#, nil),
             (#"(?i)\b(?:https?://|www\.)\S+"#, " "),
             (#"(?m)^\s*(?:#{1,6}|[-*+>])\s+"#, ""),
             (#"\*\*|__|`"#, ""),
-            (#"\s+"#, " ")
-        ] {
-            text = text.replacingOccurrences(of: pattern, with: replacement, options: .regularExpression)
+            (#"\s+"#, " "),
+            (#"^ | $"#, "")
+        ] as [(String, String?)] {
+            // A link has no fixed replacement: its label stays.
+            text.replace(pattern) { replacement ?? $0[1] }
         }
-        narration = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        tracked = text
+    }
+    /// Where a part that ends the narration begins in it.
+    public func offset(ofEnding part: String) -> Int? {
+        narration.hasSuffix(part) ? narration.utf16.count - part.utf16.count : nil
+    }
+    /// Finds a piece of a part that is being read in `original`. The part begins at `offset` in the narration.
+    /// Nil if the narration has changed since, so a wrong place is never shown.
+    public func place(of piece: Range<Int>, in part: String, at offset: Int) -> Range<Int>? {
+        let whole = NSRange(location: offset, length: part.utf16.count)
+        let text = narration as NSString
+        guard offset >= 0, whole.upperBound <= text.length, text.substring(with: whole) == part else { return nil }
+        return tracked.source(of: (piece.lowerBound + offset)..<(piece.upperBound + offset))
     }
 }
 
