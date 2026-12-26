@@ -1,0 +1,108 @@
+/* Keys are the Turkish texts in the code. build.sh makes the Turkish table from them.
+   The field name "Yanıt" and the custom instruction are not here: Skydive looks for them, so they stay the same in every language. */
+
+/* Reply modes */
+"Yazılı" = "Text";
+"Sesli" = "Voice";
+"İkisi" = "Both";
+"SenseDive yanıtı gizler. Skydive’ın kendi yazısı görünebilir." = "SenseDive hides the answer. Skydive may still show its own text.";
+"Gelen yanıt gösterilir. Otomatik ses kapalı." = "Answers are shown. Automatic speech is off.";
+"SenseDive’a gelen yanıt gösterilir ve otomatik okunur." = "Answers sent to SenseDive are shown and read aloud.";
+
+/* Status */
+"Duraklatıldı" = "Paused";
+"Okunuyor" = "Reading";
+"Ses hazırlanıyor" = "Preparing speech";
+"Son yanıt alındı" = "Last answer received";
+"Yazılı yanıt" = "Text answer";
+"Yanıt bekliyor" = "Waiting for an answer";
+"Ses kapalı" = "Speech is off";
+"Çok sık yanıt, Tekrar oku’ya bas" = "Too many answers, press Read again";
+"Uzun yanıt, Tekrar oku’ya bas" = "Long answer, press Read again";
+"Devamı için Tekrar oku’ya bas" = "Press Read again for the rest";
+"Okunacak düz metin yok" = "No plain text to read";
+"Hassas metin reddedildi" = "Sensitive text refused";
+"Yanıt çok büyük, alınmadı" = "Answer too large, refused";
+"Yanıt alınamadı" = "Answer not accepted";
+"Yanıt eksik olabilir" = "Answer may be incomplete";
+"Okuma tamamlandı" = "Finished reading";
+"Yazılı yanıt alındı" = "Text answer received";
+"Ses kesildi" = "Speech was interrupted";
+"Ses başlamadı" = "Speech did not start";
+"Okuma süresi aşıldı" = "Reading took too long";
+"Türkçe ses yükleyin" = "Install a Turkish voice";
+"Durduruldu" = "Stopped";
+"Bu açılışta henüz yanıt gelmedi" = "No answers since launch";
+"Bu açılışta %lld yanıt geldi · %lld okundu · %lld reddedildi" = "Since launch: %lld received · %lld read · %lld refused";
+
+/* Panel */
+"Yanıtı buraya yazın, Return ile gönderin." = "Type the answer here and send it with Return.";
+"Yanıtı gönder" = "Send answer";
+"Return ile gönder" = "Press Return to send";
+"Göndermek için Return" = "Press Return to send";
+"Skydive açık · Göndermek için Return" = "Skydive is open · Press Return to send";
+"Yanıt gizli" = "Answer hidden";
+"Önceki: %@" = "Previous: %@";
+"Son yanıtı aç" = "Open the last answer";
+"Devam et" = "Resume";
+"Duraklat" = "Pause";
+"Sesi durdur" = "Stop speech";
+"Paneli gizle ve sesi durdur" = "Hide the panel and stop speech";
+
+/* Menus */
+"SenseDive ayarları" = "SenseDive Settings";
+"SenseDive ayarları…" = "SenseDive Settings…";
+"SenseDive • Ayarlar" = "SenseDive • Settings";
+"Paneli aç" = "Show Panel";
+"Paneli gizle" = "Hide Panel";
+"Paneli göster / gizle" = "Show or Hide Panel";
+"Yanıtı temizle" = "Clear Answer";
+"SenseDive’ı gizle" = "Hide SenseDive";
+"SenseDive’dan çık" = "Quit SenseDive";
+"Düzen" = "Edit";
+"Kes" = "Cut";
+"Kopyala" = "Copy";
+"Yapıştır" = "Paste";
+"Tümünü seç" = "Select All";
+"Pencere" = "Window";
+"Pencereyi kapat" = "Close Window";
+
+/* Settings window */
+"Skydive açık" = "Skydive is open";
+"Skydive kapalı" = "Skydive is closed";
+"Panel görünür" = "Panel visible";
+"Panel gizli" = "Panel hidden";
+"Yanıt biçimi" = "Reply mode";
+"Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
+"Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku" = "⌃⇧Space in any app: pause, resume, read again";
+"Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";
+"Ses hoparlörden çıkıyor. Skydive’ın mikrofonu açıksa kulaklık tak." = "Sound goes to speakers. Use headphones if Skydive’s microphone is on.";
+"Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan." = "Spoken on this Mac. Use headphones if a microphone is on.";
+"Türkçe ses" = "Turkish voice";
+"Türkçe ses bulunamadı" = "No Turkish voice found";
+"%@ · Üstün" = "%@ · Premium";
+"%@ · Gelişmiş" = "%@ · Enhanced";
+"Yenile" = "Refresh";
+"Durdur" = "Stop";
+"Sesi dene" = "Try the voice";
+"Okuma hızı" = "Reading speed";
+"Son yanıt" = "Last answer";
+"Önceki yanıt" = "Previous answer";
+"Yanıt gizli." = "Answer hidden.";
+"Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." = "The answer appears here when Skydive types it into the “Yanıt” field of the SenseDive panel and presses Return.";
+"Tekrar oku" = "Read again";
+"Öncekini oku" = "Read previous";
+"Gizle" = "Hide";
+"Metni göster" = "Show text";
+"Temizle" = "Clear";
+
+/* Setup */
+"Kurulum" = "Setup";
+"Skydive ile kullan" = "Use with Skydive";
+"1. ChatGPT uygulamasında Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve bu metni sona bir kez ekle. ChatGPT’nin genel özel talimatları Skydive için geçerli olmayabilir." = "1. Open Skydive settings in the ChatGPT app, select Edit next to Custom instructions, and add this text once to the end. Keep it in Turkish. ChatGPT’s general custom instructions may not reach Skydive.";
+"Talimatı kopyala" = "Copy instruction";
+"Talimat kopyalandı" = "Instruction copied";
+"2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir." = "2. Ask Skydive “What do my custom instructions say about SenseDive?” If it does not know, the text is in the wrong place.";
+"3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir." = "3. With the panel visible, type a question to Skydive. SenseDive reads only text sent to its own “Yanıt” (Answer) field. Skydive may sometimes skip the instruction.";
+"4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil." = "4. Hide the panel to stop automatic delivery. To remove it for good, also delete the custom instruction.";
+"Tamam" = "Done";

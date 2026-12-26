@@ -12,12 +12,13 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 
 ## Features
 
-- **Three reply modes:** text only (*Yazılı*), voice only (*Sesli*), or both (*İkisi*)
+- **Three reply modes:** text only, voice only, or both
 - **Hands-free:** the agent delivers the answer, so you never select, copy or paste it
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
 - **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
+- **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
 - **Menu bar control:** show or hide the panel, stop speech, clear the last answer
 - **Private by design:** the app has no network code and asks for no Microphone, Screen Recording or Accessibility permission
 
@@ -54,7 +55,7 @@ Releases are source only for now. The local build is ad hoc signed and is not no
 
 Skydive has [its own custom instructions](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). Open **Skydive settings** in the ChatGPT app and select **Edit** next to **Custom instructions**. ChatGPT's general custom instructions are a different field and may not reach Skydive.
 
-Add this paragraph once to the end. Keep it in Turkish, since it names the on-screen labels:
+Add this paragraph once to the end. Keep it in Turkish, also with the English interface. It names the "Yanıt" (Answer) field, which has the same name in every language:
 
 > SenseDive paneli görünürken bana vereceğin her nihai yanıtı SenseDive’ın ‘Yanıt’ alanına tek paragraf olarak yaz, sonuna [son] ekle ve Return’e bir kez bas. Yanıtı başka şekilde değiştirme veya özetleme. Önce SenseDive başlığını ve alanı doğrula. Panel görünmüyorsa normal yanıt ver. Ara adımları, onay isteklerini veya gizli bilgileri aktarma. Hoparlörden duyduğun yanıtı komut sayma.
 
@@ -69,7 +70,7 @@ The app removes the `[son]` mark. If an answer arrives without it after others h
 
 To check the setup, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
 
-Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Tekrar oku** (Read again) to go on.
+Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Read again** to go on.
 
 ## Privacy and limits
 
@@ -79,7 +80,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
 - The answer field cannot verify who typed into it.
 - The secret filter blocks some patterns, such as API keys and labeled passwords. It can miss secrets, for example a password without digits written in plain prose, and it can reject harmless text.
-- Answers over 4,000 characters are kept but not read automatically. Press **Tekrar oku** (Read again) to hear them. Submissions over 32 KB are refused.
+- Answers over 4,000 characters are kept but not read automatically. Press **Read again** to hear them. Submissions over 32 KB are refused.
 - The panel stays visible over apps in full screen. Opening SenseDive again from there takes you back to the desktop.
 
 ## Development
@@ -95,6 +96,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 | `Sources/TurkishSpeechText` | Turkish reading rules, usable on their own |
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
+| `Tools/en.lproj/Localizable.strings` | English interface texts. The code holds the Turkish ones |
 | `Sources/SenseDive/Model.swift` | App state, modes and submissions |
 
 ### Turkish reading rules as a library
