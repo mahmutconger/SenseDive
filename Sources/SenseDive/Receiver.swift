@@ -129,6 +129,11 @@ struct ReceiverView: View {
                 Circle().fill(model.alert ? Color.orange : Palette.green).frame(width: 6,height: 6)
                 Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
+                if model.audible {
+                    Button(action: model.toggleSpeech) {
+                        Image(systemName: model.paused ? "play.circle.fill" : "pause.circle.fill").foregroundStyle(Palette.green).font(.title3)
+                    }.accessibilityLabel(model.paused ? "Devam et" : "Duraklat").help(model.paused ? "Devam et" : "Duraklat")
+                }
                 if model.speaking {
                     Button(action: model.stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }
                         .accessibilityLabel("Sesi durdur").help("Sesi durdur")

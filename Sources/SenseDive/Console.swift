@@ -61,6 +61,7 @@ struct Console: View {
                     Spacer()
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
+                Toggle("Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
                 outputNote.font(.callout)
             }.padding(.horizontal,22).padding(.vertical,18)
         }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))
@@ -126,7 +127,7 @@ struct Console: View {
                 } else {
                     Picker("Türkçe ses",selection:$m.voiceID) {
                         ForEach(m.voices, id:\.identifier) { v in
-                            Text(v.name).tag(v.identifier)
+                            Text(m.label(v)).tag(v.identifier)
                         }
                     }.frame(maxWidth:260)
                 }
