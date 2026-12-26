@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 import SenseDiveCore
 import CoreAudio
@@ -64,8 +65,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(self, selector:#selector(appHidden),name:NSApplication.didHideNotification,object:nil)
         NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
+        // A voice downloaded in System Settings appears without a restart.
+        NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
+            Task { @MainActor in self?.m.refreshVoices() }
+        }
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            Task { @MainActor in self?.m.stop() }
+            Task { @MainActor in self?.m.outputChanged() }
         }
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
@@ -108,7 +113,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func scheduleHandBack() {
         cancelHandBack()
         handBack = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            // Without the end mark another part may follow, so wait longer than that pause.
+            let pause = self?.m.answerIsComplete == true ? .seconds(2) : AnswerFlow.window + .seconds(1)
+            do { try await Task.sleep(for: pause) } catch { return }
             self?.returnToPrevious()
         }
     }

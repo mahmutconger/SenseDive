@@ -9,12 +9,17 @@ enum PlaybackEnd: Sendable {
 private final class SpeechEvents: NSObject, AVSpeechSynthesizerDelegate, Sendable {
     let began: @Sendable () -> Void
     let done: @Sendable (PlaybackEnd) -> Void
-    init(began: @escaping @Sendable () -> Void, done: @escaping @Sendable (PlaybackEnd) -> Void) {
+    /// The answer ends with its last sentence, not with the first one that finishes.
+    let last: ObjectIdentifier
+    init(last: ObjectIdentifier, began: @escaping @Sendable () -> Void, done: @escaping @Sendable (PlaybackEnd) -> Void) {
+        self.last = last
         self.began = began
         self.done = done
     }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) { began() }
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(.finished) }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        if ObjectIdentifier(utterance) == last { done(.finished) }
+    }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(.cancelled) }
 }
 
@@ -36,7 +41,17 @@ final class Playback {
         stop()
         let id = gate.begin()
         let synth = AVSpeechSynthesizer()
+        let spoken = SpeechText.spoken(text)
+        // The offline check renders one utterance.
+        let utterances = (meter == nil ? SpeechText.sentences(spoken) : [spoken]).map { sentence in
+            let u = AVSpeechUtterance(string: sentence)
+            u.voice = voice
+            u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
+            return u
+        }
+        guard let last = utterances.last else { return }
         let observer = SpeechEvents(
+            last: ObjectIdentifier(last),
             began: { [weak self] in
                 Task { @MainActor in self?.begin(id) }
             },
@@ -46,12 +61,9 @@ final class Playback {
         engine = synth
         events = observer
         synth.delegate = observer
-        let u = AVSpeechUtterance(string: text)
-        u.voice = voice
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
         timeout = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(15 + Double(text.count) * 0.65))
+                try await Task.sleep(for: .seconds(15 + Double(spoken.count) * 0.65))
                 self?.finish(id, .timedOut)
             } catch {}
         }
@@ -68,8 +80,10 @@ final class Playback {
             }
         }
         // The offline verification path generates real samples but never plays them.
-        if let meter { synth.write(u) { meter.observe($0) } }
-        else { synth.speak(u) }
+        for u in utterances {
+            if let meter { synth.write(u) { meter.observe($0) } }
+            else { synth.speak(u) }
+        }
     }
 
     private func begin(_ id: UUID) {

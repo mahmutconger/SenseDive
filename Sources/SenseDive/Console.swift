@@ -61,8 +61,7 @@ struct Console: View {
                     Spacer()
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
-                Label("Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan.",systemImage:"headphones")
-                    .font(.callout).foregroundStyle(.secondary)
+                outputNote.font(.callout)
             }.padding(.horizontal,22).padding(.vertical,18)
         }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))
         .sheet(isPresented:$setup) {
@@ -80,6 +79,17 @@ struct Console: View {
                 Text("4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
+        }
+    }
+    @ViewBuilder private var outputNote: some View {
+        switch m.output {
+        case .headphones:
+            Label("Ses kulaklıktan çıkıyor.",systemImage:"headphones").foregroundStyle(.secondary)
+        case .speakers:
+            Label("Ses hoparlörden çıkıyor. Skydive’ın mikrofonu açıksa kulaklık tak.",systemImage:"speaker.wave.2")
+                .foregroundStyle(m.mode.speaks ? Color.orange : Color.secondary)
+        case .unknown:
+            Label("Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan.",systemImage:"headphones").foregroundStyle(.secondary)
         }
     }
     private var choices: some View {
