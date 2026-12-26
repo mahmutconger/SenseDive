@@ -15,6 +15,7 @@ final class Model: ObservableObject {
     @Published var speaking = false
     /// True once the system reports that speech began. `speaking` also covers the wait before it.
     @Published private(set) var audible = false
+    @Published private(set) var paused = false
     @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
     @Published var problem = false
@@ -26,6 +27,12 @@ final class Model: ObservableObject {
     @Published var voiceID: String { didSet { store?.set(voiceID, forKey: "voice") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
     @Published var autoShow: Bool { didSet { store?.set(autoShow, forKey: "autoShow") } }
+    @Published var shortcut: Bool {
+        didSet {
+            store?.set(shortcut, forKey: "shortcut")
+            shortcutChanged()
+        }
+    }
     @Published var voices: [AVSpeechSynthesisVoice] = []
     private let store: UserDefaults?
     private let speaker: Playback
@@ -38,12 +45,14 @@ final class Model: ObservableObject {
     private var unreadRest = false
     var togglePanel: () -> Void = {}
     var settings: () -> Void = {}
+    var shortcutChanged: () -> Void = {}
     var eraseDraft: () -> Void = {}
     var onFinish: ((Bool) -> Void)?
     var mode: ReplyMode { session.mode }
     var currentVoice: AVSpeechSynthesisVoice? { voices.first(where: { $0.identifier == voiceID }) ?? voices.first }
     var status: String {
         if let rejection { return rejection }
+        if paused { return "Duraklatıldı" }
         if speaking { return audible ? "Okunuyor" : "Ses hazırlanıyor" }
         if let notice { return notice }
         if session.count > 0 { return mode.speaks ? "Son yanıt alındı" : "Yazılı yanıt" }
@@ -61,6 +70,7 @@ final class Model: ObservableObject {
         voiceID = prefs?.string(forKey: "voice") ?? ""
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
+        shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
         speaker = Playback(meter: verification)
         speaker.began = { [weak self] in self?.audible = true }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
@@ -194,6 +204,7 @@ final class Model: ObservableObject {
         pending = []
         speaking = false
         audible = false
+        paused = false
         problem = end != .finished
         switch end {
         case .finished:
@@ -226,6 +237,7 @@ final class Model: ObservableObject {
         notice = nil
         problem = false
         audible = false
+        paused = false
         speaking = true
         speaker.start(text, voice: voice, speed: rate)
     }
@@ -236,6 +248,22 @@ final class Model: ObservableObject {
         if let s = session.last?.narration, !s.isEmpty { play(s) }
     }
     func toggleBody() { session.toggleBody() }
+    /// Pauses, goes on, or reads the last answer again when nothing is being read.
+    func toggleSpeech() {
+        guard speaking else { return repeatLast() }
+        // Speech that has not begun yet cannot be paused.
+        guard audible else { return stop() }
+        if speaker.paused { speaker.resume() } else { speaker.pause() }
+        paused = speaker.paused
+    }
+    /// Two voices can share a name, so the better ones are marked.
+    func label(_ voice: AVSpeechSynthesisVoice) -> String {
+        switch voice.quality {
+        case .premium: voice.name + " · Üstün"
+        case .enhanced: voice.name + " · Gelişmiş"
+        default: voice.name
+        }
+    }
     func outputChanged() {
         stop()
         output = .current
@@ -247,6 +275,7 @@ final class Model: ObservableObject {
         // An idle stop, such as an audio device change, must not hide the last message.
         guard speaking else { return }
         notice = "Durduruldu"
+        paused = false
         speaking = false
         audible = false
         problem = false

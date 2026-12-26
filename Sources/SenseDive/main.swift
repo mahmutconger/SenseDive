@@ -16,6 +16,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The app that was in front before SenseDive. Only used to return to it.
     private var previous: NSRunningApplication?
     private var handBack: Task<Void, Never>?
+    private var hotKey: HotKey?
     /// The panel was open when the whole app was hidden, so it returns with the app.
     private var panelHiddenWithApp = false
     private var outputAddress = AudioObjectPropertyAddress(
@@ -74,6 +75,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
+        hotKey = HotKey { [weak self] in self?.m.toggleSpeech() }
+        model.shortcutChanged = { [weak self] in self?.updateShortcut() }
+        updateShortcut()
         updateSky()
         // A helper may have launched the app before NSWorkspace sent notifications.
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
@@ -149,6 +153,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc func stop() { m.stop() }
+    @objc func toggleSpeech() { m.toggleSpeech() }
+    private func updateShortcut() {
+        guard m.shortcut else { hotKey?.unregister(); return }
+        // The switch must not promise a shortcut that the system refused.
+        if hotKey?.register() != true { m.shortcut = false }
+    }
     @objc func clear() { m.clear() }
     @objc func showSettings() {
         window.makeKeyAndOrderFront(nil)
@@ -178,6 +188,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         action("SenseDive ayarları…",#selector(showSettings))
         action(m.panelOpen ? "Paneli gizle":"Paneli aç",#selector(togglePanel))
+        if m.audible { action(m.paused ? "Devam et" : "Duraklat",#selector(toggleSpeech)) }
         action("Sesi durdur",#selector(stop))
         action("Yanıtı temizle",#selector(clear))
         menu.addItem(.separator())
