@@ -25,6 +25,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var outputWatch: AudioObjectPropertyListenerBlock?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let atLogin = LoginItem.startedThisLaunch
         let meter = check ? Meter() : nil
         let model = Model(verification: meter)
         m = model
@@ -78,14 +79,22 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotKey = HotKey { [weak self] in self?.m.toggleSpeech() }
         model.shortcutChanged = { [weak self] in self?.updateShortcut() }
         updateShortcut()
+        model.refreshLoginItem()
         updateSky()
         // A helper may have launched the app before NSWorkspace sent notifications.
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.updateSky() }
         }
         poll?.tolerance = 0.5
+        // At login the app waits in the menu bar. The panel comes when Skydive opens.
+        guard !atLogin else { return }
         showSettings()
         if model.autoShow { present() }
+    }
+    /// The login setting may have changed in System Settings meanwhile.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard !check else { return }
+        m?.refreshLoginItem()
     }
 
     @objc private func updateSky() {
