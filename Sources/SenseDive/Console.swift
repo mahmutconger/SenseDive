@@ -18,11 +18,11 @@ private struct Header: View {
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 9) {
-                Text("SenseDive").font(.system(size: 32, weight:.bold,design:.rounded))
+                Text(verbatim: "SenseDive").font(.system(size: 32, weight:.bold,design:.rounded))
                 HStack(spacing: 7) {
                     Circle().fill(m.running ? Palette.mint : .white.opacity(0.55)).frame(width: 7,height: 7)
                     Text(m.running ? "Skydive açık" : "Skydive kapalı")
-                    Text("·")
+                    Text(verbatim: "·")
                     Text(m.panelOpen ? "Panel görünür" : "Panel gizli")
                 }.font(.system(size: 13,weight: .medium))
             }
@@ -93,6 +93,14 @@ struct Console: View {
             Label("Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan.",systemImage:"headphones").foregroundStyle(.secondary)
         }
     }
+    /// The raw value is what the settings store, so it is not the title.
+    private func title(_ mode: ReplyMode) -> LocalizedStringKey {
+        switch mode {
+        case .text: "Yazılı"
+        case .audio: "Sesli"
+        case .both: "İkisi"
+        }
+    }
     private var choices: some View {
         VStack(alignment:.leading,spacing:8) {
             HStack(spacing:8) {
@@ -101,7 +109,7 @@ struct Console: View {
                     Button { m.changeMode(mode) } label:{
                         HStack(spacing:7) {
                             Image(systemName: mode == .audio ? "speaker.wave.2" : mode == .text ? "text.alignleft" : "captions.bubble")
-                            Text(mode.rawValue)
+                            Text(title(mode))
                         }.font(.system(size:14,weight:.semibold))
                         .frame(maxWidth:.infinity,minHeight:43)
                         .foregroundStyle(selected ? Palette.green : Color.primary)
@@ -149,7 +157,7 @@ struct Console: View {
             HStack {
                 Text(m.showsPrevious ? "Önceki yanıt" : "Son yanıt").font(.headline)
                 if m.session.count > 0 {
-                    Text("\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
+                    Text(verbatim: "\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
                 }
                 Spacer()
@@ -157,7 +165,8 @@ struct Console: View {
             }
             ScrollView {
                 Text(m.session.visibleText ?? (m.session.last == nil ?
-                    "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli."))
+                    String(localized: "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür.") :
+                    String(localized: "Yanıt gizli.")))
                 .font(.system(size:14)).lineSpacing(3)
                 .foregroundStyle(m.session.visibleText == nil ? Color.secondary : Color.primary)
                 .frame(maxWidth:.infinity,alignment:.leading)

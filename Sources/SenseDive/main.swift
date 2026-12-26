@@ -39,7 +39,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
                           styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
                           backing:.buffered,defer:false)
-        window.title = "SenseDive • Ayarlar"
+        window.title = String(localized: "SenseDive • Ayarlar")
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
@@ -186,33 +186,33 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let i = menu.addItem(withTitle:title,action:selector,keyEquivalent:"")
             i.target = self
         }
-        action("SenseDive ayarları…",#selector(showSettings))
-        action(m.panelOpen ? "Paneli gizle":"Paneli aç",#selector(togglePanel))
-        if m.audible { action(m.paused ? "Devam et" : "Duraklat",#selector(toggleSpeech)) }
-        action("Sesi durdur",#selector(stop))
-        action("Yanıtı temizle",#selector(clear))
+        action(String(localized: "SenseDive ayarları…"),#selector(showSettings))
+        action(m.panelOpen ? String(localized: "Paneli gizle"):String(localized: "Paneli aç"),#selector(togglePanel))
+        if m.audible { action(m.paused ? String(localized: "Devam et") : String(localized: "Duraklat"),#selector(toggleSpeech)) }
+        action(String(localized: "Sesi durdur"),#selector(stop))
+        action(String(localized: "Yanıtı temizle"),#selector(clear))
         menu.addItem(.separator())
-        menu.addItem(withTitle:"SenseDive’dan çık", action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        menu.addItem(withTitle:String(localized: "SenseDive’dan çık"), action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
     }
     private func menus() {
         let bar = NSMenu()
         let appMenu = NSMenu()
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
-        appMenu.addItem(withTitle:"SenseDive ayarları",action:#selector(showSettings),keyEquivalent:",").target = self
-        appMenu.addItem(withTitle:"Paneli göster / gizle",action:#selector(togglePanel),keyEquivalent:"p").target = self
+        appMenu.addItem(withTitle:String(localized: "SenseDive ayarları"),action:#selector(showSettings),keyEquivalent:",").target = self
+        appMenu.addItem(withTitle:String(localized: "Paneli göster / gizle"),action:#selector(togglePanel),keyEquivalent:"p").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle:"SenseDive’ı gizle",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appMenu.addItem(withTitle:"SenseDive’dan çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
-        let edit = NSMenu(title:"Düzen")
+        appMenu.addItem(withTitle:String(localized: "SenseDive’ı gizle"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:String(localized: "SenseDive’dan çık"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let edit = NSMenu(title:String(localized: "Düzen"))
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = edit
         for (title, action, key) in [
-            ("Kes",#selector(NSText.cut(_:)),"x"), ("Kopyala",#selector(NSText.copy(_:)),"c"),
-            ("Yapıştır",#selector(NSText.paste(_:)),"v"), ("Tümünü seç",#selector(NSText.selectAll(_:)),"a")] {
+            (String(localized: "Kes"),#selector(NSText.cut(_:)),"x"), (String(localized: "Kopyala"),#selector(NSText.copy(_:)),"c"),
+            (String(localized: "Yapıştır"),#selector(NSText.paste(_:)),"v"), (String(localized: "Tümünü seç"),#selector(NSText.selectAll(_:)),"a")] {
             edit.addItem(withTitle:title, action:action,keyEquivalent:key)
         }
-        let windows = NSMenu(title:"Pencere")
+        let windows = NSMenu(title:String(localized: "Pencere"))
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = windows
-        windows.addItem(withTitle:"Pencereyi kapat",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        windows.addItem(withTitle:String(localized: "Pencereyi kapat"),action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         NSApp.mainMenu = bar
         let tray = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         tray.button?.image = NSImage(systemSymbolName:"waveform",accessibilityDescription:"SenseDive")

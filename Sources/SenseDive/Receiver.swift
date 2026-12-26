@@ -16,8 +16,9 @@ final class AnswerField: NSTextView {
 
     func configure() {
         identifier = NSUserInterfaceItemIdentifier("SenseDiveAnswer")
+        // Skydive looks for this name, so it is never translated.
         setAccessibilityLabel("Yanıt")
-        setAccessibilityHelp("Yanıtı buraya yazın, Return ile gönderin.")
+        setAccessibilityHelp(String(localized: "Yanıtı buraya yazın, Return ile gönderin."))
         isRichText = false
         importsGraphics = false
         isEditable = true
@@ -125,9 +126,9 @@ struct ReceiverView: View {
         VStack(spacing: 9) {
             HStack(spacing: 8) {
                 Image(systemName: "waveform").font(.system(size: 15, weight: .bold)).foregroundStyle(Palette.green)
-                Text("SenseDive").font(.system(size: 15,weight: .bold))
+                Text(verbatim: "SenseDive").font(.system(size: 15,weight: .bold))
                 Circle().fill(model.alert ? Color.orange : Palette.green).frame(width: 6,height: 6)
-                Text(model.hasDraft ? "Return ile gönder" : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                Text(model.hasDraft ? String(localized: "Return ile gönder") : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if model.audible {
                     Button(action: model.toggleSpeech) {
@@ -146,7 +147,7 @@ struct ReceiverView: View {
                 }.accessibilityLabel("Paneli gizle").help("Paneli gizle ve sesi durdur")
             }.buttonStyle(.plain)
             HStack(spacing: 8) {
-                Button("Yanıt", action: field.focus).buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
+                Button(action: field.focus) { Text(verbatim: "Yanıt") }.buttonStyle(.plain).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.green).accessibilityHidden(true)
                 Divider().frame(height: 17)
                 FieldView(field: field).frame(maxWidth: .infinity).frame(height: 26)
@@ -160,10 +161,11 @@ struct ReceiverView: View {
                 .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
             if let body = model.session.visibleText {
                 Button(action: model.settings) {
-                    Text(model.showsPrevious ? "Önceki: \(body)" : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                    Text(model.showsPrevious ? String(localized: "Önceki: \(body)") : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
             } else {
-                Text(model.session.last == nil ? (model.running ? "Skydive açık · " : "") + "Göndermek için Return" : "Yanıt gizli")
+                Text(model.session.last != nil ? "Yanıt gizli" :
+                        model.running ? "Skydive açık · Göndermek için Return" : "Göndermek için Return")
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .font(.system(size: 12)).foregroundStyle(.secondary).frame(height: 16)
             }
