@@ -25,6 +25,7 @@ struct ClaudeCodeSheet: View {
                 .foregroundStyle(.secondary)
             Divider()
             Toggle("Claude Code yanıtlarını da oku", isOn: $m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
+            Text("Farklı bir sesle okutmak için ayarlardaki “Diller…” penceresini aç.").font(.callout).foregroundStyle(.secondary)
             ClaudeCodeCheck(m: m)
             HStack { Spacer(); Button("Tamam") { dismiss() }.keyboardShortcut(.defaultAction) }
         }.fixedSize(horizontal: false, vertical: true).padding(24).frame(width: 500)

@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Claude Code answers can have their own voice for each language. By default they use the same one.
 - A stopped answer can go on from the sentence where it stopped, also after the audio device changed. "Read again" still starts from the beginning.
 - Read from any sentence by right-clicking it in the settings window.
 - File paths are read as the file name only, without folders and line numbers.
