@@ -49,6 +49,7 @@ public struct Reply: Sendable, Equatable {
         text.replace(#"\[([^\]]+)\]\([^)]+\)"#) { $0[1] }
         text.replace(#"(?i)\b(?:https?://|www\.)[^\s|]+"#) { _ in address = true; return " " }
         (leavesOutCode, leavesOutAddress) = (code, address)
+        FilePath.shorten(&text)
         let hasTable = MarkdownTable.rewrite(&text)
         // Headings and list items often have no period, so they would run into the next line.
         let end = MarkdownTable.rowEnd
@@ -68,6 +69,8 @@ public struct Reply: Sendable, Equatable {
         guard !hasTable || !SecretFilter.matches(text.text) else { throw ReplyIssue.sensitive }
         tracked = text
     }
+    /// Where reading continues in the narration for a place in `original`. Nil if nothing follows.
+    public func narrationOffset(at place: Int) -> Int? { tracked.position(after: place) }
     /// What there is to read from the part of `original` after this offset.
     func narration(after offset: Int) -> String {
         tracked.text(after: offset).trimmingCharacters(in: .whitespacesAndNewlines)

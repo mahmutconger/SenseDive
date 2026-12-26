@@ -55,9 +55,10 @@ public struct TrackedText: Sendable, Equatable {
     }
     /// The text that came from the source after this offset, also if it began before it.
     public func text(after offset: Int) -> String {
-        guard let first = ends.firstIndex(where: { $0 > offset }) else { return "" }
-        return (text as NSString).substring(from: first)
+        position(after: offset).map { (text as NSString).substring(from: $0) } ?? ""
     }
+    /// Where the text that came from the source after this offset begins. Nil if there is none.
+    public func position(after offset: Int) -> Int? { ends.firstIndex { $0 > offset } }
     private mutating func add(_ part: String, from start: Int, to end: Int) {
         text += part
         starts += repeatElement(start, count: part.utf16.count)

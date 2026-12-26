@@ -6,6 +6,9 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- A stopped answer can go on from the sentence where it stopped, also after the audio device changed. "Read again" still starts from the beginning.
+- Read from any sentence by right-clicking it in the settings window.
+- File paths are read as the file name only, without folders and line numbers.
 - Mute automatic reading for 30 minutes, one hour or two hours. It also stays on after a restart of the app.
 - The setup windows show whether answers arrive, and the Claude Code window can check SenseDive's side of the connection.
 - Final answers of Claude Code can be read too, through its Stop hook. This is off by default and needs a one-time setup. Such an answer waits if another one is being read.
