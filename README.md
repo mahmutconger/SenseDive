@@ -1,5 +1,7 @@
 # SenseDive
 
+[![CI](https://github.com/mahmutconger/SenseDive/actions/workflows/ci.yml/badge.svg)](https://github.com/mahmutconger/SenseDive/actions/workflows/ci.yml)
+
 **Hear your AI assistant's answers read aloud in Turkish on macOS. No copy and paste.**
 
 SenseDive is a native macOS text-to-speech (TTS) companion for ChatGPT Skydive. It gives the computer-use agent a small, visible answer box. The agent types its final reply there and presses Return, and your Mac speaks it with an on-device Turkish system voice.
