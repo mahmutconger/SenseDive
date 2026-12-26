@@ -35,6 +35,8 @@ final class Model: ObservableObject {
     /// Read when an answer is short or its language is unclear.
     @Published var language: ReadingLanguage { didSet { store?.set(language.rawValue, forKey: "language") } }
     @Published private var chosenVoices: [String: String] { didSet { store?.set(chosenVoices, forKey: "voices") } }
+    /// Languages without an entry use the same voice for every source.
+    @Published private var claudeCodeVoices: [String: String] { didSet { store?.set(claudeCodeVoices, forKey: "claudeCodeVoices") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
     @Published var autoShow: Bool { didSet { store?.set(autoShow, forKey: "autoShow") } }
     @Published var shortcut: Bool {
@@ -85,6 +87,8 @@ final class Model: ObservableObject {
         let offset: Int?
         /// Set when the language is known, as for a voice sample.
         var language: ReadingLanguage?
+        /// A sample of the voice for Claude Code.
+        var forClaudeCode = false
         /// Where reading begins in the text.
         var start = 0
     }
@@ -130,6 +134,7 @@ final class Model: ObservableObject {
         language = prefs?.string(forKey: "language").flatMap(ReadingLanguage.init) ?? .turkish
         // Versions up to 0.2.1 stored one Turkish voice.
         chosenVoices = prefs?.dictionary(forKey: "voices") as? [String: String] ?? prefs?.string(forKey: "voice").map { ["tr": $0] } ?? [:]
+        claudeCodeVoices = prefs?.dictionary(forKey: "claudeCodeVoices") as? [String: String] ?? [:]
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
@@ -229,6 +234,11 @@ final class Model: ObservableObject {
         return list.first { $0.identifier == chosenVoices[language.rawValue] } ?? list.first
     }
     func choose(_ id: String, in language: ReadingLanguage) { chosenVoices[language.rawValue] = id }
+    /// Nil if Claude Code has no voice of its own, or if that voice is no longer installed.
+    func claudeCodeVoice(in language: ReadingLanguage) -> AVSpeechSynthesisVoice? {
+        voices[language]?.first { $0.identifier == claudeCodeVoices[language.rawValue] }
+    }
+    func chooseForClaudeCode(_ id: String?, in language: ReadingLanguage) { claudeCodeVoices[language.rawValue] = id }
     func name(_ language: ReadingLanguage) -> String {
         Locale.current.localizedString(forLanguageCode: language.rawValue) ?? language.rawValue
     }
@@ -428,6 +438,11 @@ final class Model: ObservableObject {
     }
     /// Falls back to the main language, so a missing voice never makes an answer silent.
     private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, code: String)? {
+        // A sample says whose voice it is. Otherwise the answer on screen does.
+        let ownVoice = part.language == nil ? session.current?.source.sendsWholeAnswers == true : part.forClaudeCode
+        func voice(in language: ReadingLanguage) -> AVSpeechSynthesisVoice? {
+            (ownVoice ? claudeCodeVoice(in: language) : nil) ?? self.voice(in: language)
+        }
         if let language = part.language { return voice(in: language).map { ($0, language.rawValue) } }
         // The whole answer decides, because a later part may be only a few words.
         if readsOtherLanguages, let answer = session.last?.narration,
@@ -462,9 +477,9 @@ final class Model: ObservableObject {
         return (text as NSString).substring(with: NSRange(sentence))
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
     }
-    func demo(_ language: ReadingLanguage? = nil) {
+    func demo(_ language: ReadingLanguage? = nil, forClaudeCode: Bool = false) {
         let language = language ?? self.language
-        play(Part(text: language.sample, offset: nil, language: language))
+        play(Part(text: language.sample, offset: nil, language: language, forClaudeCode: forClaudeCode))
     }
     func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil, language: .turkish)) }
     /// Reads the answer that waits, or else the one on screen again.

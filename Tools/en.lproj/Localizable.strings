@@ -137,6 +137,13 @@
 "3. Başka bir yanıt okunuyorsa yeni yanıt bekler. “Bekleyeni oku” ile dinlersin." = "3. If another answer is being read, the new one waits. Hear it with “Read waiting answer”.";
 "SenseDive kapalıyken veya ekran kilitliyken yanıt alınmaz. Uygulamayı taşırsan metni yeniden kopyala." = "Nothing is received while SenseDive is closed or the screen is locked. If you move the app, copy the text again.";
 
+/* Voice for each source */
+"Genel ses" = "General voice";
+"Aynı ses" = "Same voice";
+"Claude Code sesi" = "Claude Code voice";
+"Claude Code sesini dene" = "Try the Claude Code voice";
+"Farklı bir sesle okutmak için ayarlardaki “Diller…” penceresini aç." = "To use a different voice, open “Languages…” in the settings.";
+
 /* Continue */
 "Kaldığı cümleden devam et" = "Continue from that sentence";
 "Buradan oku" = "Read from here";

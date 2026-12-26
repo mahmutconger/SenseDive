@@ -31,7 +31,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
 - **Mute:** stop automatic reading for 30 minutes, one hour or two hours, from the settings or the menu bar. New answers are kept, and you can still play one yourself
 - **Connection check:** the setup windows show live whether an answer has arrived
-- **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code)
+- **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
