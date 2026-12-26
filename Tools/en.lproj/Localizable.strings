@@ -27,6 +27,9 @@
 "Yanıt alınamadı" = "Answer not accepted";
 "Yanıt eksik olabilir" = "Answer may be incomplete";
 "Okuma tamamlandı" = "Finished reading";
+"Okundu, kod hariç" = "Read, except code";
+"Okundu, bağlantı hariç" = "Read, except links";
+"Okundu, kod ve bağlantı hariç" = "Read, except code and links";
 "Yazılı yanıt alındı" = "Text answer received";
 "Ses kesildi" = "Speech was interrupted";
 "Ses başlamadı" = "Speech did not start";

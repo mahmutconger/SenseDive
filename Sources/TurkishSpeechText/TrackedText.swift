@@ -20,24 +20,29 @@ public struct TrackedText: Sendable, Equatable {
     /// The closure gets each match and its groups. Nil leaves the match as it is.
     public mutating func replace(_ pattern: String, with replacement: ([String]) -> String?) {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return }
-        let old = self
-        let string = old.text as NSString
-        let matches = regex.matches(in: old.text, range: NSRange(location: 0, length: string.length))
-        guard !matches.isEmpty else { return }
-        (text, starts, ends) = ("", [], [])
-        var done = 0
-        for match in matches where match.range.length > 0 {
+        let string = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: string.length))
+        replace(matches.compactMap { match in
             let groups = (0..<match.numberOfRanges).map { index in
                 let range = match.range(at: index)
                 return range.location == NSNotFound ? "" : string.substring(with: range)
             }
-            guard let new = replacement(groups) else { continue }
-            let range = match.range
-            keep(old, done..<range.location)
-            add(new, from: old.starts[range.location], to: old.ends[range.upperBound - 1])
+            guard match.range.length > 0, let new = replacement(groups) else { return nil }
+            return (match.range.location..<match.range.upperBound, new)
+        })
+    }
+    /// The ranges must be in order, not empty, and must not overlap.
+    public mutating func replace(_ edits: [(range: Range<Int>, text: String)]) {
+        guard !edits.isEmpty else { return }
+        let old = self
+        (text, starts, ends) = ("", [], [])
+        var done = 0
+        for (range, new) in edits {
+            keep(old, done..<range.lowerBound)
+            add(new, from: old.starts[range.lowerBound], to: old.ends[range.upperBound - 1])
             done = range.upperBound
         }
-        keep(old, done..<string.length)
+        keep(old, done..<old.starts.count)
     }
     /// The part of the source that a part of this text came from. Spaces at its edges do not count.
     /// Nil if nothing else is in it.
@@ -47,6 +52,11 @@ public struct TrackedText: Sendable, Equatable {
         let visible = range.filter { Unicode.Scalar(units[$0])?.properties.isWhitespace != true }
         guard let first = visible.first, let last = visible.last else { return nil }
         return starts[first]..<max(ends[last], starts[first])
+    }
+    /// The text that came from the source after this offset, also if it began before it.
+    public func text(after offset: Int) -> String {
+        guard let first = ends.firstIndex(where: { $0 > offset }) else { return "" }
+        return (text as NSString).substring(from: first)
     }
     private mutating func add(_ part: String, from start: Int, to end: Int) {
         text += part

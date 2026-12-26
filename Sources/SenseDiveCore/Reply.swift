@@ -25,6 +25,9 @@ public struct Reply: Sendable, Equatable {
     public var isLong: Bool { original.count > Self.autoReadLimit }
     /// True if the text ended with the mark that the custom instruction asks for.
     public let isComplete: Bool
+    /// What the answer has but is not read. The label of a link is read, so only bare addresses count.
+    public let leavesOutCode: Bool
+    public let leavesOutAddress: Bool
     private static let endMark = #"(?i)\s*\[son\]\s*$"#
 
     public init(_ raw: String) throws {
@@ -37,19 +40,28 @@ public struct Reply: Sendable, Equatable {
         guard !SecretFilter.matches(clean) else { throw ReplyIssue.sensitive }
         original = clean
         var text = TrackedText(clean)
+        var code = false, address = false
+        text.replace(#"(?s)(?:```|~~~).*?(?:```|~~~|$)"#) { _ in code = true; return " " }
+        text.replace(#"\[([^\]]+)\]\([^)]+\)"#) { $0[1] }
+        text.replace(#"(?i)\b(?:https?://|www\.)[^\s|]+"#) { _ in address = true; return " " }
+        (leavesOutCode, leavesOutAddress) = (code, address)
+        let hasTable = MarkdownTable.rewrite(&text)
         for (pattern, replacement) in [
-            (#"(?s)(?:```|~~~).*?(?:```|~~~|$)"#, " "),
-            (#"\[([^\]]+)\]\([^)]+\)"#, nil),
-            (#"(?i)\b(?:https?://|www\.)\S+"#, " "),
             (#"(?m)^\s*(?:#{1,6}|[-*+>])\s+"#, ""),
             (#"\*\*|__|`"#, ""),
             (#"\s+"#, " "),
-            (#"^ | $"#, "")
-        ] as [(String, String?)] {
-            // A link has no fixed replacement: its label stays.
-            text.replace(pattern) { replacement ?? $0[1] }
+            (" ?(?:\(MarkdownTable.rowEnd) ?)+", "\n"),
+            (#"^\s+|\s+$"#, "")
+        ] {
+            text.replace(pattern) { _ in replacement }
         }
+        // A column name can label a secret that the filter could not see in the table.
+        guard !hasTable || !SecretFilter.matches(text.text) else { throw ReplyIssue.sensitive }
         tracked = text
+    }
+    /// What there is to read from the part of `original` after this offset.
+    func narration(after offset: Int) -> String {
+        tracked.text(after: offset).trimmingCharacters(in: .whitespacesAndNewlines)
     }
     /// Where a part that ends the narration begins in it.
     public func offset(ofEnding part: String) -> Int? {
@@ -139,10 +151,9 @@ public struct Session: Sendable {
         // The filter sees both parts, so a label and its secret cannot be split.
         let joined = try Reply(previous.original + "\n\n" + text)
         let part = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Taking the rest of the joined text keeps code blocks that span parts silent.
-        let fresh = joined.narration.hasPrefix(previous.narration)
-            ? joined.narration.dropFirst(previous.narration.count).trimmingCharacters(in: .whitespaces)
-            : (try? Reply(part))?.narration ?? ""
+        // Taking the rest of the joined text keeps code blocks that span parts silent,
+        // and reads table rows with the column names from an earlier part.
+        let fresh = joined.narration(after: previous.original.utf16.count)
         answers[answers.count - 1].reply = joined
         if joined.isComplete { knowsEndMark = true }
         lastPart = part

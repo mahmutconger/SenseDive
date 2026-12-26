@@ -27,8 +27,15 @@ public enum SpeechText {
         return result
     }
 
-    /// Splits at sentence ends. Joined, the parts give the same text.
+    /// Splits at sentence ends and after line breaks. Joined, the parts give the same text.
     public static func sentences(_ text: String) -> [String] {
+        var parts: [String] = []
+        text.enumerateSubstrings(in: text.startIndex..., options: [.byParagraphs, .substringNotRequired]) { _, _, range, _ in
+            parts += lineSentences(String(text[range]))
+        }
+        return parts.isEmpty ? [text] : parts
+    }
+    private static func lineSentences(_ text: String) -> [String] {
         var parts: [String] = []
         text.enumerateSubstrings(in: text.startIndex..., options: [.bySentences, .substringNotRequired]) { _, _, range, _ in
             let part = String(text[range])
