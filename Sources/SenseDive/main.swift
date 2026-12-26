@@ -12,6 +12,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var item: NSStatusItem?
     private var poll: Timer?
     private var running: Set<pid_t> = []
+    /// The app that was in front before SenseDive. Only used to return to it.
+    private var previous: NSRunningApplication?
+    private var handBack: Task<Void, Never>?
+    /// The panel was open when the whole app was hidden, so it returns with the app.
+    private var panelHiddenWithApp = false
     private var outputAddress = AudioObjectPropertyAddress(
         mSelector: kAudioHardwarePropertyDefaultOutputDevice,
         mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
@@ -45,9 +50,19 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didWakeNotification] {
             nc.addObserver(self, selector:#selector(updateSky),name:name,object:nil)
         }
+        if let front = NSWorkspace.shared.frontmostApplication, front != .current { previous = front }
+        nc.addObserver(self, selector:#selector(appActivated),name:NSWorkspace.didActivateApplicationNotification,object:nil)
+        receiver.input.submitted = { [weak self] in self?.scheduleHandBack() }
+        receiver.used = { [weak self] type in
+            guard let self, self.handBack != nil else { return }
+            // A click means someone is using the panel. A key may be a second Return.
+            if type == .keyDown { self.scheduleHandBack() } else { self.cancelHandBack() }
+        }
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             nc.addObserver(self, selector:#selector(clear), name:name, object:nil)
         }
+        NotificationCenter.default.addObserver(self, selector:#selector(appHidden),name:NSApplication.didHideNotification,object:nil)
+        NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { @MainActor in self?.m.stop() }
@@ -78,8 +93,53 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !pids.isEmpty, old.isDisjoint(with:pids), m.autoShow { present() }
     }
 
-    private func present() { receiver.present(); m.panelOpen = true }
-    private func hide() { m.stop(); receiver.hide(); m.panelOpen = false }
+    @objc private func appActivated(_ notification: Notification) {
+        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app != .current else { return }
+        previous = app
+        cancelHandBack()
+    }
+    private func cancelHandBack() {
+        handBack?.cancel()
+        handBack = nil
+    }
+    /// Returns to the previous app after a pause. A second Return sent right after
+    /// the answer must reach the empty field, not whatever that app has open.
+    private func scheduleHandBack() {
+        cancelHandBack()
+        handBack = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            self?.returnToPrevious()
+        }
+    }
+    private func returnToPrevious() {
+        handBack = nil
+        guard NSApp.isActive, receiver.isKeyWindow, receiver.input.string.isEmpty,
+              let previous, !previous.isTerminated else { return }
+        NSApp.yieldActivation(to: previous)
+        previous.activate(from: .current, options: [])
+    }
+
+    @objc private func appHidden() {
+        panelHiddenWithApp = m.panelOpen
+        m.panelOpen = false
+    }
+    @objc private func appShown() {
+        if panelHiddenWithApp { m.panelOpen = true }
+        panelHiddenWithApp = false
+    }
+    private func present() {
+        // A window of a hidden app stays invisible even when it is ordered front.
+        if NSApp.isHidden { NSApp.unhideWithoutActivation() }
+        receiver.present()
+        m.panelOpen = true
+    }
+    private func hide() {
+        m.stop()
+        receiver.hide()
+        m.panelOpen = false
+        panelHiddenWithApp = false
+    }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc func stop() { m.stop() }
     @objc func clear() { m.clear() }

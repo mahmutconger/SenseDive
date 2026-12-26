@@ -4,6 +4,16 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Added
+
+- The answer field has a green outline while it receives typing.
+- SenseDive returns to the app you were using two seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
+
+### Fixed
+
+- The insertion point left the field after each answer, so the next one could be lost if it was typed without a click.
+- Hiding the app with Command-H left the panel marked as visible, and the panel did not appear when Skydive opened.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added

@@ -9,6 +9,7 @@ final class AnswerField: NSTextView {
     var commit: (String) -> Void = { _ in }
     var stopAudio: () -> Void = {}
     var editing: (Bool) -> Void = { _ in }
+    var submitted: () -> Void = {}
     private var age = DraftAge()
 
     func configure() {
@@ -88,12 +89,9 @@ final class AnswerField: NSTextView {
         let content = string
         reset()
         guard !content.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
+        // The insertion point stays, so an answer typed without another click still lands here.
         commit(content)
-        // Resolve the key event before releasing the text insertion point.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.window?.firstResponder === self, self.string.isEmpty else { return }
-            self.window?.makeFirstResponder(nil)
-        }
+        submitted()
     }
     func reset() {
         string = ""
@@ -150,7 +148,8 @@ struct ReceiverView: View {
             }
             .padding(.leading, 11).padding(.trailing, 5).frame(height: 37)
             .background(.background, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(.primary.opacity(0.14)))
+            .overlay(RoundedRectangle(cornerRadius: 9)
+                .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
             if let body = model.session.visibleText {
                 Button(action: model.settings) {
                     Text(model.showsPrevious ? "Önceki: \(body)" : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
@@ -176,6 +175,18 @@ final class ReceiverPanel: NSWindow {
         super.becomeKey()
         makeFirstResponder(input)
         input.selectStaleDraft()
+        focusChanged(true)
+    }
+    override func resignKey() {
+        super.resignKey()
+        focusChanged(false)
+    }
+    private var focusChanged: (Bool) -> Void = { _ in }
+    /// Reports key presses and clicks before the panel handles them.
+    var used: (NSEvent.EventType) -> Void = { _ in }
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown || event.type == .leftMouseDown { used(event.type) }
+        super.sendEvent(event)
     }
     let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
     private var host: NSHostingView<ReceiverView>!
@@ -197,6 +208,7 @@ final class ReceiverPanel: NSWindow {
         input.commit = { [weak model] raw in model?.submit(raw) }
         input.editing = { [weak model] value in model?.hasDraft = value }
         input.stopAudio = { [weak model] in model?.stop() }
+        focusChanged = { [weak model] value in model?.fieldFocused = value }
         host = NSHostingView(rootView: ReceiverView(model: model, field: input))
         host.sizingOptions = []
         contentView = host
