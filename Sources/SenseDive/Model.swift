@@ -20,7 +20,7 @@ final class Model: ObservableObject {
     @Published private(set) var paused = false
     /// The sentence being read, as a place in the last answer.
     @Published private(set) var sentence: Range<Int>?
-    /// The language being read, if it is not Turkish.
+    /// The language being read, if it is not the main one.
     @Published private(set) var otherLanguage: String?
     @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
@@ -32,7 +32,9 @@ final class Model: ObservableObject {
     /// Not the newest submission, because that one was refused or an older answer was chosen.
     var showsEarlier: Bool { showsPrevious || session.showsOlder }
     var alert: Bool { problem || rejection != nil }
-    @Published var voiceID: String { didSet { store?.set(voiceID, forKey: "voice") } }
+    /// Read when an answer is short or its language is unclear.
+    @Published var language: ReadingLanguage { didSet { store?.set(language.rawValue, forKey: "language") } }
+    @Published private var chosenVoices: [String: String] { didSet { store?.set(chosenVoices, forKey: "voices") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
     @Published var autoShow: Bool { didSet { store?.set(autoShow, forKey: "autoShow") } }
     @Published var shortcut: Bool {
@@ -47,7 +49,7 @@ final class Model: ObservableObject {
         didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
     }
     @Published private(set) var loginItem = LoginItem.State.off
-    @Published var voices: [AVSpeechSynthesisVoice] = []
+    @Published private(set) var voices: [ReadingLanguage: [AVSpeechSynthesisVoice]] = [:]
     private let store: UserDefaults?
     private let speaker: Playback
     private var flow = AnswerFlow()
@@ -61,6 +63,8 @@ final class Model: ObservableObject {
         let text: String
         /// Where it begins in the narration of the last answer. Nil for text that is not in it.
         let offset: Int?
+        /// Set when the language is known, as for a voice sample.
+        var language: ReadingLanguage?
     }
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
@@ -70,7 +74,6 @@ final class Model: ObservableObject {
     var eraseDraft: () -> Void = {}
     var onFinish: ((Bool) -> Void)?
     var mode: ReplyMode { session.mode }
-    var currentVoice: AVSpeechSynthesisVoice? { voices.first(where: { $0.identifier == voiceID }) ?? voices.first }
     var status: String {
         if let rejection { return rejection }
         if paused { return String(localized: "Duraklatıldı") }
@@ -95,7 +98,9 @@ final class Model: ObservableObject {
         let prefs: UserDefaults? = verification == nil ? .standard : nil
         store = prefs
         session = Session(mode: ReplyMode(rawValue: prefs?.string(forKey: "mode") ?? "") ?? .both)
-        voiceID = prefs?.string(forKey: "voice") ?? ""
+        language = prefs?.string(forKey: "language").flatMap(ReadingLanguage.init) ?? .turkish
+        // Versions up to 0.2.1 stored one Turkish voice.
+        chosenVoices = prefs?.dictionary(forKey: "voices") as? [String: String] ?? prefs?.string(forKey: "voice").map { ["tr": $0] } ?? [:]
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
@@ -114,15 +119,27 @@ final class Model: ObservableObject {
 
     func refreshVoices() {
         var ids = Set<String>()
-        voices = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.hasPrefix("tr") && !$0.voiceTraits.contains(.isPersonalVoice) &&
-            $0.identifier.hasPrefix("com.apple.") && ids.insert($0.identifier).inserted
-        }.sorted { $0.name < $1.name }
-        if let system = AVSpeechSynthesisVoice(language: "tr-TR"),
-           let i = voices.firstIndex(where: { $0.identifier == system.identifier }) {
-            voices.insert(voices.remove(at: i), at: 0)
-        }
-        if let currentVoice, voiceID != currentVoice.identifier { voiceID = currentVoice.identifier }
+        let all = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.identifier.hasPrefix("com.apple.") && !$0.identifier.hasPrefix("com.apple.eloquence.") &&
+            $0.voiceTraits.isDisjoint(with: [.isPersonalVoice, .isNoveltyVoice]) && ids.insert($0.identifier).inserted
+        }.sorted { ($0.language, $0.name) < ($1.language, $1.name) }
+        voices = Dictionary(uniqueKeysWithValues: ReadingLanguage.allCases.map { language in
+            var list = all.filter { $0.language.hasPrefix(language.rawValue + "-") }
+            // The system's own choice comes first, because it is used until the user picks another.
+            if let system = Self.systemVoice(for: language.rawValue),
+               let i = list.firstIndex(where: { $0.identifier == system.identifier }) {
+                list.insert(list.remove(at: i), at: 0)
+            }
+            return (language, list)
+        })
+    }
+    func voice(in language: ReadingLanguage) -> AVSpeechSynthesisVoice? {
+        let list = voices[language] ?? []
+        return list.first { $0.identifier == chosenVoices[language.rawValue] } ?? list.first
+    }
+    func choose(_ id: String, in language: ReadingLanguage) { chosenVoices[language.rawValue] = id }
+    func name(_ language: ReadingLanguage) -> String {
+        Locale.current.localizedString(forLanguageCode: language.rawValue) ?? language.rawValue
     }
 
     func changeMode(_ next: ReplyMode) {
@@ -270,7 +287,7 @@ final class Model: ObservableObject {
         guard let voice = voice(for: part) else {
             deliveries.close(.noVoice)
             problem = true
-            notice = String(localized: "Türkçe ses yükleyin")
+            notice = String(localized: "Bu dil için ses yükleyin")
             return
         }
         notice = nil
@@ -280,20 +297,22 @@ final class Model: ObservableObject {
         speaking = true
         speak(part, voice)
     }
-    private func speak(_ part: Part, _ choice: (voice: AVSpeechSynthesisVoice, other: String?)) {
+    private func speak(_ part: Part, _ choice: (voice: AVSpeechSynthesisVoice, code: String)) {
         self.part = part
         sentence = nil
-        otherLanguage = choice.other
-        speaker.start(part.text, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.other == nil)
+        otherLanguage = choice.code == language.rawValue ? nil : choice.code
+        speaker.start(part.text, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
     }
-    /// Falls back to the Turkish voice, so a missing voice never makes an answer silent.
-    private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, other: String?)? {
+    /// Falls back to the main language, so a missing voice never makes an answer silent.
+    private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, code: String)? {
+        if let language = part.language { return voice(in: language).map { ($0, language.rawValue) } }
         // The whole answer decides, because a later part may be only a few words.
-        if readsOtherLanguages, part.offset != nil, let answer = session.last?.narration,
-           let code = AnswerLanguage.other(in: answer), let voice = Self.systemVoice(for: code) {
+        if readsOtherLanguages, let answer = session.last?.narration,
+           let code = AnswerLanguage.other(in: answer, than: language.rawValue),
+           let voice = ReadingLanguage(rawValue: code).flatMap(voice(in:)) ?? Self.systemVoice(for: code) {
             return (voice, code)
         }
-        return currentVoice.map { ($0, nil) }
+        return voice(in: language).map { ($0, language.rawValue) }
     }
     /// The voice that the system uses for a language, in the user's own region if possible.
     private static func systemVoice(for code: String) -> AVSpeechSynthesisVoice? {
@@ -320,8 +339,11 @@ final class Model: ObservableObject {
         return (text as NSString).substring(with: NSRange(sentence))
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
     }
-    func demo() { play(Part(text: "Merhaba. Türkçe seslendirme hazır.", offset: nil)) }
-    func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil)) }
+    func demo(_ language: ReadingLanguage? = nil) {
+        let language = language ?? self.language
+        play(Part(text: language.sample, offset: nil, language: language))
+    }
+    func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil, language: .turkish)) }
     func repeatLast() {
         unreadRest = false
         brake.reset()
@@ -377,10 +399,16 @@ final class Model: ObservableObject {
     }
     /// Two voices can share a name, so the better ones are marked.
     func label(_ voice: AVSpeechSynthesisVoice) -> String {
-        switch voice.quality {
-        case .premium: String(localized: "\(voice.name) · Üstün")
-        case .enhanced: String(localized: "\(voice.name) · Gelişmiş")
-        default: voice.name
+        var name = voice.name
+        // English or Spanish voices come from several countries.
+        if !voice.language.hasPrefix("tr"), let region = Locale(identifier: voice.language).region?.identifier,
+           let country = Locale.current.localizedString(forRegionCode: region) {
+            name += " (\(country))"
+        }
+        return switch voice.quality {
+        case .premium: String(localized: "\(name) · Üstün")
+        case .enhanced: String(localized: "\(name) · Gelişmiş")
+        default: name
         }
     }
     func outputChanged() {
