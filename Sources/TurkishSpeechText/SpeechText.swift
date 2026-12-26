@@ -9,8 +9,10 @@ public enum SpeechText {
         rewrite(text, pronunciations).text
     }
     /// The spoken form of each sentence, with its place in the given text.
-    public static func spokenSentences(_ text: String, pronunciations: [Pronunciation] = []) -> [SpokenSentence] {
-        let spoken = rewrite(text, pronunciations)
+    /// Text in another language is only split, because every rule here is about Turkish.
+    public static func spokenSentences(_ text: String, pronunciations: [Pronunciation] = [],
+                                       isTurkish: Bool = true) -> [SpokenSentence] {
+        let spoken = isTurkish ? rewrite(text, pronunciations) : TrackedText(text)
         var offset = 0
         return sentences(spoken.text).map { sentence in
             let range = offset..<(offset + sentence.utf16.count)

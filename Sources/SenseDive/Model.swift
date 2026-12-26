@@ -20,6 +20,8 @@ final class Model: ObservableObject {
     @Published private(set) var paused = false
     /// The sentence being read, as a place in the last answer.
     @Published private(set) var sentence: Range<Int>?
+    /// The language being read, if it is not Turkish.
+    @Published private(set) var otherLanguage: String?
     @Published private(set) var deliveries = DeliveryLog()
     @Published var notice: String?
     @Published var problem = false
@@ -37,6 +39,7 @@ final class Model: ObservableObject {
             shortcutChanged()
         }
     }
+    @Published var readsOtherLanguages: Bool { didSet { store?.set(readsOtherLanguages, forKey: "otherLanguages") } }
     /// Words the user wants to hear differently. Never filled from answers.
     @Published var pronunciations: [Pronunciation] {
         didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
@@ -69,7 +72,13 @@ final class Model: ObservableObject {
     var status: String {
         if let rejection { return rejection }
         if paused { return String(localized: "Duraklatıldı") }
-        if speaking { return audible ? String(localized: "Okunuyor") : String(localized: "Ses hazırlanıyor") }
+        if speaking {
+            guard audible else { return String(localized: "Ses hazırlanıyor") }
+            guard let otherLanguage, let name = Locale.current.localizedString(forIdentifier: otherLanguage) else {
+                return String(localized: "Okunuyor")
+            }
+            return String(localized: "Okunuyor · \(name)")
+        }
         if let notice { return notice }
         if session.count > 0 { return mode.speaks ? String(localized: "Son yanıt alındı") : String(localized: "Yazılı yanıt") }
         return mode.speaks ? String(localized: "Yanıt bekliyor") : String(localized: "Ses kapalı")
@@ -87,6 +96,8 @@ final class Model: ObservableObject {
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
+        // The offline check always reads Turkish.
+        readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
             .flatMap { try? JSONDecoder().decode([Pronunciation].self, from: $0) } ?? []
         speaker = Playback(meter: verification)
@@ -219,8 +230,9 @@ final class Model: ObservableObject {
         showsPrevious = false
     }
     private func playbackEnded(_ end: PlaybackEnd) {
-        if end == .finished, !pending.isEmpty, let voice = currentVoice {
-            speak(pending.removeFirst(), voice)
+        if end == .finished, let next = pending.first, let voice = voice(for: next) {
+            pending.removeFirst()
+            speak(next, voice)
             return
         }
         pending = []
@@ -251,7 +263,7 @@ final class Model: ObservableObject {
         pending = []
         if !delivered { deliveries.close(.stopped) }
         rejection = nil
-        guard let voice = currentVoice else {
+        guard let voice = voice(for: part) else {
             deliveries.close(.noVoice)
             problem = true
             notice = String(localized: "Türkçe ses yükleyin")
@@ -264,10 +276,34 @@ final class Model: ObservableObject {
         speaking = true
         speak(part, voice)
     }
-    private func speak(_ part: Part, _ voice: AVSpeechSynthesisVoice) {
+    private func speak(_ part: Part, _ choice: (voice: AVSpeechSynthesisVoice, other: String?)) {
         self.part = part
         sentence = nil
-        speaker.start(part.text, voice: voice, speed: rate, pronunciations: pronunciations)
+        otherLanguage = choice.other
+        speaker.start(part.text, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.other == nil)
+    }
+    /// Falls back to the Turkish voice, so a missing voice never makes an answer silent.
+    private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, other: String?)? {
+        // The whole answer decides, because a later part may be only a few words.
+        if readsOtherLanguages, part.offset != nil, let answer = session.last?.narration,
+           let code = AnswerLanguage.other(in: answer), let voice = Self.systemVoice(for: code) {
+            return (voice, code)
+        }
+        return currentVoice.map { ($0, nil) }
+    }
+    /// The voice that the system uses for a language, in the user's own region if possible.
+    private static func systemVoice(for code: String) -> AVSpeechSynthesisVoice? {
+        let language = Locale.Language(identifier: code)
+        let own = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
+            .first { $0.languageCode == language.languageCode && $0.script == language.script && $0.region != nil }
+        let usual = Locale.Language(identifier: language.maximalIdentifier)
+        for candidate in [own, usual] {
+            guard let name = candidate?.languageCode?.identifier, let region = candidate?.region?.identifier,
+                  let voice = AVSpeechSynthesisVoice(language: "\(name)-\(region)"),
+                  voice.identifier.hasPrefix("com.apple."), !voice.voiceTraits.contains(.isPersonalVoice) else { continue }
+            return voice
+        }
+        return nil
     }
     private func mark(_ place: Range<Int>?) {
         guard let place, let part, let offset = part.offset else { return sentence = nil }

@@ -19,7 +19,8 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
-- **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab"
+- **Other languages:** a longer answer that is clearly in another language, such as English or German, is read with the system voice for it. Short or unclear answers are read in Turkish. The language is recognized on your Mac, and you can turn this off
+- **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
 - **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
 - **Follow along:** the sentence being read is marked in the settings window, and the panel shows it
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
@@ -99,7 +100,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 
 | Path | Purpose |
 |---|---|
-| `Sources/SenseDiveCore` | Reply rules, modes and playback gate. Foundation only |
+| `Sources/SenseDiveCore` | Reply rules, modes and playback gate. No user interface |
 | `Sources/TurkishSpeechText` | Turkish reading rules, usable on their own |
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
