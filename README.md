@@ -19,6 +19,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
+- **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab"
 - **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
@@ -78,6 +79,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 ## Privacy and limits
 
 - Only the last answer is kept, in memory. It is cleared on screen lock, sleep and quit, and when Skydive closes.
+- Your pronunciations are stored in the app's preferences on your Mac. They never come from answers.
 - The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
@@ -111,6 +113,8 @@ import TurkishSpeechText
 
 SpeechText.spoken("Fiyatı 1.250,50 TL.")   // "Fiyatı 1250 lira 50 kuruş."
 SpeechText.sentences("Bir. İki.")          // ["Bir. ", "İki."]
+SpeechText.spoken("GitHub’a yükle.", pronunciations: [Pronunciation(written: "GitHub", spoken: "git hab")])
+                                           // "git hab’a yükle."
 ```
 
 The test sentences are in [`sentences.json`](Tests/TurkishSpeechTextTests/sentences.json), so projects in other languages can use them too. The package currently needs macOS 26, like the app. New sentences are welcome, also ones that must stay unchanged.

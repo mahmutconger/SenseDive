@@ -42,6 +42,7 @@ struct Console: View {
     @ObservedObject var m: Model
     @State private var setup = false
     @State private var copied = false
+    @State private var editsPronunciations = false
 
     var body: some View {
         VStack(spacing:0) {
@@ -155,9 +156,11 @@ struct Console: View {
                 Text("Okuma hızı")
                 Slider(value:$m.rate,in:0.75...1.4,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı")
                 Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:49)
+                Button("Telaffuz…") { editsPronunciations = true }
             }
         }
         .padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
+        .sheet(isPresented:$editsPronunciations) { PronunciationSheet(m:m) }
     }
     private var reply: some View {
         VStack(alignment:.leading,spacing:8) {

@@ -99,6 +99,17 @@
 "Metni göster" = "Show text";
 "Temizle" = "Clear";
 
+/* Pronunciations */
+"Telaffuz…" = "Pronunciation…";
+"Telaffuz sözlüğü" = "Pronunciations";
+"Yanlış okunan sözcükleri ve nasıl okunacaklarını yaz. Ekrandaki yanıt değişmez." = "Enter words that are read wrong and how to say them in Turkish spelling. The answer on screen does not change.";
+"Yazılışı" = "Written";
+"Okunuşu" = "Spoken";
+"Büyük harfle yazılan sözcük yalnızca büyük harfli hâliyle bulunur. Kesme işaretinden sonraki ek korunur." = "A word entered in capitals matches only capitals. A suffix after an apostrophe is kept.";
+"Sözcük ekle" = "Add word";
+"Dinle" = "Listen";
+"Sil" = "Delete";
+
 /* Setup */
 "Kurulum" = "Setup";
 "Skydive ile kullan" = "Use with Skydive";

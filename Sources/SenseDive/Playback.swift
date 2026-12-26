@@ -40,11 +40,11 @@ final class Playback {
 
     init(meter: Meter? = nil) { self.meter = meter }
 
-    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double) {
+    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation]) {
         stop()
         let id = gate.begin()
         let synth = AVSpeechSynthesizer()
-        let spoken = SpeechText.spoken(text)
+        let spoken = SpeechText.spoken(text, pronunciations: pronunciations)
         // The offline check renders one utterance.
         let utterances = (meter == nil ? SpeechText.sentences(spoken) : [spoken]).map { sentence in
             let u = AVSpeechUtterance(string: sentence)
