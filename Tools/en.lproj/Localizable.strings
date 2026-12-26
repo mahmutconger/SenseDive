@@ -47,6 +47,8 @@
 "Son yanıtı aç" = "Open the last answer";
 "Devam et" = "Resume";
 "Duraklat" = "Pause";
+"Önceki cümle" = "Previous Sentence";
+"Sonraki cümle" = "Next Sentence";
 "Sesi durdur" = "Stop speech";
 "Paneli gizle ve sesi durdur" = "Hide the panel and stop speech";
 
@@ -76,6 +78,7 @@
 "Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
 "Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku" = "⌃⇧Space in any app: pause, resume, read again";
+"Okuma sürerken ⌃⇧⌘← önceki, ⌃⇧⌘→ sonraki cümleye geçer." = "While reading, ⌃⇧⌘← goes to the previous sentence and ⌃⇧⌘→ to the next.";
 "Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
 "Sistem Ayarları’nda onayla" = "Approve in System Settings";
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";

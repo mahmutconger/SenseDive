@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Skip to the previous or next sentence, from the panel, the menu bar or with Control-Shift-Command and an arrow key. These keys are only taken while an answer is read.
 - Your own pronunciations for names and foreign words. Only the spoken copy changes.
 - SenseDive can open when you log in. It then waits in the menu bar until Skydive opens. The setting is off by default.
 - An English interface. SenseDive follows the language of your Mac: Turkish if you prefer it, otherwise English. The "Yanıt" field and the custom instruction stay the same in both.

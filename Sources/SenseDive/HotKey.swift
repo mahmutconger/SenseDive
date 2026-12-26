@@ -6,26 +6,41 @@ import Carbon.HIToolbox
 final class HotKey {
     private var key: EventHotKeyRef?
     private var handler: EventHandlerRef?
+    private let code: Int
+    private let modifiers: Int
+    private let id: EventHotKeyID
     private let action: () -> Void
 
-    init(action: @escaping () -> Void) { self.action = action }
+    /// Each shortcut needs its own number. Letters move between keyboard layouts, so use other keys.
+    init(_ number: UInt32, code: Int, modifiers: Int, action: @escaping () -> Void) {
+        self.code = code
+        self.modifiers = modifiers
+        self.action = action
+        id = EventHotKeyID(signature: 0x5344_6976, id: number) // 'SDiv'
+    }
 
-    /// Control-Shift-Space. Control-Option belongs to VoiceOver, and letters move between keyboard layouts.
     /// Returns false if the system refuses the shortcut.
     @discardableResult func register() -> Bool {
         guard key == nil else { return true }
         if handler == nil {
             var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-            let status = InstallEventHandler(GetApplicationEventTarget(), { _, _, context in
-                guard let context else { return OSStatus(eventNotHandledErr) }
+            let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, context in
+                var pressed = EventHotKeyID()
+                guard let context, GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                                     nil, MemoryLayout<EventHotKeyID>.size, nil, &pressed) == noErr
+                else { return OSStatus(eventNotHandledErr) }
                 let hotKey = Unmanaged<HotKey>.fromOpaque(context).takeUnretainedValue()
-                MainActor.assumeIsolated { hotKey.action() }
-                return noErr
+                let number = pressed.id
+                return MainActor.assumeIsolated {
+                    // Every shortcut hears about every press, so the others pass it on.
+                    guard hotKey.id.id == number else { return OSStatus(eventNotHandledErr) }
+                    hotKey.action()
+                    return noErr
+                }
             }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
             guard status == noErr else { return false }
         }
-        let id = EventHotKeyID(signature: 0x5344_6976, id: 1) // 'SDiv'
-        return RegisterEventHotKey(UInt32(kVK_Space), UInt32(controlKey | shiftKey), id,
+        return RegisterEventHotKey(UInt32(code), UInt32(modifiers), id,
                                    GetApplicationEventTarget(), 0, &key) == noErr
     }
     func unregister() {

@@ -2,6 +2,8 @@ import AppKit
 import AVFoundation
 import SwiftUI
 import SenseDiveCore
+import Carbon.HIToolbox
+import Combine
 import CoreAudio
 
 @MainActor
@@ -17,6 +19,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var previous: NSRunningApplication?
     private var handBack: Task<Void, Never>?
     private var hotKey: HotKey?
+    /// Only registered while an answer is read, so other apps keep these keys otherwise.
+    private var skipKeys: [HotKey] = []
+    private var skipWatch: AnyCancellable?
     /// The panel was open when the whole app was hidden, so it returns with the app.
     private var panelHiddenWithApp = false
     private var outputAddress = AudioObjectPropertyAddress(
@@ -76,7 +81,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
-        hotKey = HotKey { [weak self] in self?.m.toggleSpeech() }
+        // Control-Option belongs to VoiceOver, and Control-Shift with an arrow switches desktops.
+        hotKey = HotKey(1, code: kVK_Space, modifiers: controlKey | shiftKey) { [weak self] in self?.m.toggleSpeech() }
+        skipKeys = [
+            HotKey(2, code: kVK_LeftArrow, modifiers: controlKey | shiftKey | cmdKey) { [weak self] in self?.m.previousSentence() },
+            HotKey(3, code: kVK_RightArrow, modifiers: controlKey | shiftKey | cmdKey) { [weak self] in self?.m.nextSentence() }]
+        skipWatch = model.$audible.removeDuplicates().sink { [weak self] in self?.updateSkipKeys(reading: $0) }
         model.shortcutChanged = { [weak self] in self?.updateShortcut() }
         updateShortcut()
         model.refreshLoginItem()
@@ -163,7 +173,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc func stop() { m.stop() }
     @objc func toggleSpeech() { m.toggleSpeech() }
+    @objc func previousSentence() { m.previousSentence() }
+    @objc func nextSentence() { m.nextSentence() }
+    private func updateSkipKeys(reading: Bool) {
+        for key in skipKeys {
+            if reading && m.shortcut { key.register() } else { key.unregister() }
+        }
+    }
     private func updateShortcut() {
+        defer { updateSkipKeys(reading: m.audible) }
         guard m.shortcut else { hotKey?.unregister(); return }
         // The switch must not promise a shortcut that the system refused.
         if hotKey?.register() != true { m.shortcut = false }
@@ -197,7 +215,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         action(String(localized: "SenseDive ayarları…"),#selector(showSettings))
         action(m.panelOpen ? String(localized: "Paneli gizle"):String(localized: "Paneli aç"),#selector(togglePanel))
-        if m.audible { action(m.paused ? String(localized: "Devam et") : String(localized: "Duraklat"),#selector(toggleSpeech)) }
+        if m.audible {
+            action(m.paused ? String(localized: "Devam et") : String(localized: "Duraklat"),#selector(toggleSpeech))
+            action(String(localized: "Önceki cümle"),#selector(previousSentence))
+            action(String(localized: "Sonraki cümle"),#selector(nextSentence))
+        }
         action(String(localized: "Sesi durdur"),#selector(stop))
         action(String(localized: "Yanıtı temizle"),#selector(clear))
         menu.addItem(.separator())
