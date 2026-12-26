@@ -48,9 +48,9 @@ final class Playback {
 
     init(meter: Meter? = nil) { self.meter = meter }
 
-    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation]) {
+    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation], isTurkish: Bool) {
         stop()
-        sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations)
+        sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations, isTurkish: isTurkish)
         // The offline check renders one utterance.
         if meter != nil { sentences = [SpokenSentence(text: sentences.map(\.text).joined(), source: nil)] }
         position = ReadingPosition(count: sentences.count)

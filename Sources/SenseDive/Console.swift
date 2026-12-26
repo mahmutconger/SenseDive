@@ -159,6 +159,7 @@ struct Console: View {
                 Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:49)
                 Button("Telaffuz…") { editsPronunciations = true }
             }
+            Toggle("Başka dildeki yanıtları o dilin sesiyle oku",isOn:$m.readsOtherLanguages).toggleStyle(.switch).controlSize(.small)
         }
         .padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
         .sheet(isPresented:$editsPronunciations) { PronunciationSheet(m:m) }

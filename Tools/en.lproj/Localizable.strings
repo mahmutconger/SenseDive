@@ -12,6 +12,7 @@
 /* Status */
 "Duraklatıldı" = "Paused";
 "Okunuyor" = "Reading";
+"Okunuyor · %@" = "Reading · %@";
 "Ses hazırlanıyor" = "Preparing speech";
 "Son yanıt alındı" = "Last answer received";
 "Yazılı yanıt" = "Text answer";
@@ -92,6 +93,7 @@
 "Durdur" = "Stop";
 "Sesi dene" = "Try the voice";
 "Okuma hızı" = "Reading speed";
+"Başka dildeki yanıtları o dilin sesiyle oku" = "Read answers in other languages with their own voice";
 "Son yanıt" = "Last answer";
 "Önceki yanıt" = "Previous answer";
 "Yanıt gizli." = "Answer hidden.";

@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Answers in other languages are read with the system voice for that language. Short or unclear ones are still read in Turkish. This can be turned off.
 - The sentence being read is marked in the settings window, which scrolls along. The panel shows that sentence instead of the beginning of the answer.
 - Skip to the previous or next sentence, from the panel, the menu bar or with Control-Shift-Command and an arrow key. These keys are only taken while an answer is read.
 - Your own pronunciations for names and foreign words. Only the spoken copy changes.

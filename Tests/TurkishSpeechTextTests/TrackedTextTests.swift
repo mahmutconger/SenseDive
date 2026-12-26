@@ -23,6 +23,12 @@ private func sources(_ text: String, _ entries: [Pronunciation] = []) -> [String
     let text = "Prof. Dr. Ayşe Işık, 25.12.2026 günü saat 14.30’da geldi. Hava -5 derece."
     #expect(SpeechText.spokenSentences(text).map(\.text).joined() == SpeechText.spoken(text))
 }
+@Test func otherLanguagesAreOnlySplit() {
+    let text = "It grew 5%. API is ready."
+    let sentences = SpeechText.spokenSentences(text, pronunciations: [Pronunciation(written: "API", spoken: "a pe i")], isTurkish: false)
+    #expect(sentences.map(\.text) == ["It grew 5%. ", "API is ready."])
+    #expect(sentences.last?.source == 12..<25)
+}
 @Test func replacementsOfReplacementsPointToTheSource() {
     var text = TrackedText("a bc d")
     text.replace("bc") { _ in "xyz" }
