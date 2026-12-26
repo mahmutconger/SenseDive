@@ -30,10 +30,18 @@ public struct ClaudeCodeAnswer: Codable, Equatable, Sendable {
     public static var inboxPath: String {
         URL.applicationSupportDirectory.appending(path: "SenseDive/claude-code.sock").path(percentEncoded: false)
     }
+    /// The shell command of the hook.
+    public static func command(executable: String) -> String {
+        "'" + executable.replacingOccurrences(of: "'", with: #"'\''"#) + "' " + argument
+    }
+    /// What the hook would get for an answer. Used to try the connection without Claude Code.
+    public static func trialInput(session: String) -> Data {
+        let input = ["hook_event_name": "Stop", "session_id": session, "last_assistant_message": "SenseDive"]
+        return (try? JSONEncoder().encode(input)) ?? Data()
+    }
     /// The settings that a user adds to Claude Code. The app never edits them itself.
     public static func settings(executable: String) -> String {
-        let command = "'" + executable.replacingOccurrences(of: "'", with: #"'\''"#) + "' " + argument
-        let hook: [String: Any] = ["type": "command", "command": command, "timeout": 5]
+        let hook: [String: Any] = ["type": "command", "command": command(executable: executable), "timeout": 5]
         let settings = ["hooks": ["Stop": [["hooks": [hook]]]]]
         let data = try? JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         return data.map { String(decoding: $0, as: UTF8.self) } ?? ""

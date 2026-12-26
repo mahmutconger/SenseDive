@@ -3,6 +3,7 @@ import SenseDiveCore
 
 /// Shows what to add to Claude Code. The user adds it, because the file is theirs.
 struct ClaudeCodeSheet: View {
+    @ObservedObject var m: Model
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
     private let settings = ClaudeCodeAnswer.settings(executable: Bundle.main.executablePath ?? "")
@@ -22,6 +23,9 @@ struct ClaudeCodeSheet: View {
             Text("3. Başka bir yanıt okunuyorsa yeni yanıt bekler. “Bekleyeni oku” ile dinlersin.")
             Text("SenseDive kapalıyken veya ekran kilitliyken yanıt alınmaz. Uygulamayı taşırsan metni yeniden kopyala.")
                 .foregroundStyle(.secondary)
+            Divider()
+            Toggle("Claude Code yanıtlarını da oku", isOn: $m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
+            ClaudeCodeCheck(m: m)
             HStack { Spacer(); Button("Tamam") { dismiss() }.keyboardShortcut(.defaultAction) }
         }.fixedSize(horizontal: false, vertical: true).padding(24).frame(width: 500)
     }

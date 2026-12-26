@@ -52,6 +52,18 @@ final class Model: ObservableObject {
         }
     }
     var claudeCodeChanged: () -> Void = {}
+    /// When the panel last got an answer, and whether it had the end mark. Never the text.
+    @Published private(set) var lastPanelAnswer: (date: Date, hasEndMark: Bool)?
+    @Published private(set) var lastClaudeCodeAnswer: Date?
+    enum Trial { case none, running, passed, failed }
+    @Published private(set) var trial = Trial.none
+    /// Tells the trial answer from real ones.
+    private var trialID: String?
+    /// Reading starts only on request until this ends.
+    @Published private(set) var mute: Mute? {
+        didSet { store?.set(mute?.until, forKey: "mutedUntil") }
+    }
+    private var muteEnd: Task<Void, Never>?
     /// Words the user wants to hear differently. Never filled from answers.
     @Published var pronunciations: [Pronunciation] {
         didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
@@ -93,6 +105,7 @@ final class Model: ObservableObject {
             return String(localized: "Okunuyor · \(name)")
         }
         if let notice { return notice }
+        if let mute, mode.speaks { return String(localized: "Susturuldu, bitiş \(Self.time(mute))") }
         if session.showsOlder { return String(localized: "Önceki yanıt") }
         if session.count > 0 { return mode.speaks ? String(localized: "Son yanıt alındı") : String(localized: "Yazılı yanıt") }
         return mode.speaks ? String(localized: "Yanıt bekliyor") : String(localized: "Ses kapalı")
@@ -124,6 +137,67 @@ final class Model: ObservableObject {
         }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
         refreshVoices()
+        if let until = prefs?.object(forKey: "mutedUntil") as? Date { start(Mute(until: until)) }
+    }
+
+    /// Stops the current answer too. New ones are kept, and are not read later by themselves.
+    func mute(minutes: Int) {
+        stop()
+        notice = nil
+        problem = false
+        start(Mute(minutes: minutes))
+    }
+    func unmute() { start(nil) }
+    private func start(_ next: Mute?) {
+        muteEnd?.cancel()
+        mute = next
+        guard let next else { return }
+        muteEnd = Task { [weak self] in
+            // The clock can be changed, so look again now and then.
+            while next.isActive() {
+                do { try await Task.sleep(for: .seconds(min(max(next.until.timeIntervalSinceNow, 0.1), 60))) } catch { return }
+            }
+            self?.mute = nil
+        }
+    }
+    static func time(_ mute: Mute) -> String { mute.until.formatted(date: .omitted, time: .shortened) }
+    static func length(_ minutes: Int) -> String {
+        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(.current))
+    }
+
+    /// Runs the hook's own command with a made-up answer. Only the entry in Claude Code's settings stays untested.
+    func tryClaudeCode() {
+        let id = UUID().uuidString
+        (trial, trialID) = (.running, id)
+        let hook = Process(), input = Pipe()
+        hook.executableURL = URL(filePath: "/bin/sh")
+        hook.arguments = ["-c", ClaudeCodeAnswer.command(executable: Bundle.main.executablePath ?? "")]
+        hook.standardInput = input
+        hook.standardOutput = FileHandle.nullDevice
+        hook.standardError = FileHandle.nullDevice
+        // A command that ends early must not end the app too.
+        _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
+        do {
+            try hook.run()
+            try input.fileHandleForWriting.write(contentsOf: ClaudeCodeAnswer.trialInput(session: id))
+            try input.fileHandleForWriting.close()
+        } catch {
+            (trial, trialID) = (.failed, nil)
+            return
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard let self, self.trialID == id else { return }
+            (self.trial, self.trialID) = (.failed, nil)
+        }
+    }
+    func receive(_ answer: ClaudeCodeAnswer) {
+        if answer.session == trialID {
+            (trial, trialID) = (.passed, nil)
+            return
+        }
+        lastClaudeCodeAnswer = .now
+        submit(answer.text, from: .claudeCode(session: answer.session))
     }
 
     func refreshVoices() {
@@ -163,6 +237,7 @@ final class Model: ObservableObject {
     }
     func submit(_ text: String, from source: ReplySource, startedAt start: ContinuousClock.Instant = .now) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        if source == .panel { lastPanelAnswer = (.now, Reply.hasEndMark(text)) }
         if flow.follows(startedAt: start, from: source) {
             // The rest of a refused answer may hold what the filter caught.
             guard !flow.refused else { return flow.submitted(refused: true, from: source) }
@@ -179,6 +254,7 @@ final class Model: ObservableObject {
             flow.submitted(from: source)
             accept()
             if let spoken {
+                guard mute?.isActive() != true else { return _ = deliveries.close(.muted) }
                 // Headphones cannot feed an answer back into the microphone.
                 guard output == .headphones || brake.allows() else {
                     deliveries.close(.skipped(.tooOften))
@@ -240,7 +316,7 @@ final class Model: ObservableObject {
     /// Someone stopped this answer, or it was not read on purpose.
     private var staysSilent: Bool {
         guard !deliveries.isOpen else { return false }
-        return [.stopped, .skipped(.long), .skipped(.tooOften)].contains(deliveries.last)
+        return [.stopped, .muted, .skipped(.long), .skipped(.tooOften)].contains(deliveries.last)
     }
     private func refuse(_ error: any Error, from source: ReplySource) {
         flow.submitted(refused: true, from: source)
