@@ -84,8 +84,21 @@ public struct PlaybackGate: Sendable {
     }
 }
 
+/// An accepted answer. Refused text never becomes one.
+public struct Answer: Sendable, Identifiable {
+    public let id: Int
+    public let date: Date
+    public fileprivate(set) var reply: Reply
+}
+
 public struct Session: Sendable {
-    public private(set) var last: Reply?
+    public static let answerLimit = 10
+    /// The newest answers, oldest first. Only in memory.
+    public private(set) var answers: [Answer] = []
+    /// The answer on screen: the newest one, unless an older one was chosen.
+    public private(set) var currentID: Int?
+    public var last: Reply? { answers.first { $0.id == currentID }?.reply }
+    public var showsOlder: Bool { currentID != answers.last?.id }
     public private(set) var mode: ReplyMode
     public private(set) var revealed = false
     public private(set) var count = 0
@@ -103,10 +116,17 @@ public struct Session: Sendable {
     }
     public mutating func toggleBody() { revealed.toggle() }
     public mutating func clear() {
-        last = nil
+        answers = []
+        currentID = nil
         count = 0
         revealed = false
         lastPart = nil
+    }
+    /// Shows an older answer again. The next one that arrives replaces it on screen.
+    public mutating func recall(_ id: Int) {
+        guard answers.contains(where: { $0.id == id }) else { return }
+        currentID = id
+        revealed = false
     }
     /// True if the text equals the newest submission. Only meaningful right after it:
     /// equal answers to separate questions must both be read.
@@ -115,7 +135,7 @@ public struct Session: Sendable {
     }
     /// Adds a further part to the current answer and returns what is new to read.
     public mutating func append(_ text: String) throws -> String? {
-        guard let previous = last else { return try submit(text) }
+        guard let previous = last, !showsOlder else { return try submit(text) }
         // The filter sees both parts, so a label and its secret cannot be split.
         let joined = try Reply(previous.original + "\n\n" + text)
         let part = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -123,16 +143,19 @@ public struct Session: Sendable {
         let fresh = joined.narration.hasPrefix(previous.narration)
             ? joined.narration.dropFirst(previous.narration.count).trimmingCharacters(in: .whitespaces)
             : (try? Reply(part))?.narration ?? ""
-        last = joined
+        answers[answers.count - 1].reply = joined
         if joined.isComplete { knowsEndMark = true }
         lastPart = part
         guard mode.speaks, !fresh.isEmpty else { return nil }
         guard !joined.isLong else { throw ReplyIssue.long }
         return fresh
     }
-    public mutating func submit(_ text: String) throws -> String? {
+    public mutating func submit(_ text: String, at date: Date = .now) throws -> String? {
         let reply = try Reply(text)
-        last = reply
+        let id = (answers.last?.id ?? 0) + 1
+        answers.append(Answer(id: id, date: date, reply: reply))
+        answers.removeFirst(max(answers.count - Self.answerLimit, 0))
+        currentID = id
         if reply.isComplete { knowsEndMark = true }
         lastPart = text.trimmingCharacters(in: .whitespacesAndNewlines)
         count += 1
