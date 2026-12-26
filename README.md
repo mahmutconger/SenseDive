@@ -27,6 +27,8 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
+- **Mute:** stop automatic reading for 30 minutes, one hour or two hours, from the settings or the menu bar. New answers are kept, and you can still play one yourself
+- **Connection check:** the setup windows show live whether an answer has arrived
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
@@ -79,7 +81,7 @@ While the SenseDive panel is visible, type every final answer into SenseDive's "
 
 The app removes the `[son]` mark. If an answer arrives without it after others had it, the panel says that the answer may be incomplete. Older instructions without the mark keep working.
 
-To check the setup, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
+**Setup** in the SenseDive settings shows when an answer arrives and whether it had the mark. If nothing arrives, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
 
 Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Read again** to go on.
 
@@ -90,6 +92,8 @@ This is optional and works without Skydive. It uses the [Stop hook](https://code
 1. In the SenseDive settings, select **Claude Code…** and copy the text.
 2. Add it to `~/.claude/settings.json`, or to `.claude/settings.local.json` in one project. If the file has a `hooks` section, add the `Stop` part inside it. SenseDive never edits these files.
 3. Turn on **Also read Claude Code answers**. The menu bar has the same switch.
+
+**Check connection** in the same window sends a made-up answer through the hook's command. It does not check the entry in the settings file. For that, ask Claude Code a question and watch the line below it.
 
 - Subagents, errors and turns that another Stop hook keeps going are not read.
 - An answer that arrives while another one is read waits, unless it is from the same session. Press **Read waiting answer** or Control-Shift-Space.

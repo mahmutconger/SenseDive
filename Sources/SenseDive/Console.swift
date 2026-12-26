@@ -53,6 +53,16 @@ struct Console: View {
                 HStack {
                     Label("Yanıt biçimi", systemImage:"bubble.left.and.text.bubble.right").font(.headline)
                     Spacer()
+                    if m.mute == nil {
+                        Menu {
+                            ForEach(Mute.choices,id:\.self) { minutes in
+                                Button { m.mute(minutes:minutes) } label:{ Text(verbatim:Model.length(minutes)) }
+                            }
+                        } label: { Label("Sustur",systemImage:"speaker.slash") }.fixedSize()
+                            .help("Yanıtlar bu süre boyunca kendiliğinden okunmaz.")
+                    } else {
+                        Button("Susturmayı kaldır",systemImage:"speaker.wave.2",action:m.unmute)
+                    }
                     Button(m.panelOpen ? "Paneli gizle" : "Paneli aç",action:m.togglePanel)
                         .buttonStyle(.borderedProminent).tint(Palette.green)
                 }
@@ -71,7 +81,7 @@ struct Console: View {
                     Spacer()
                     Button("Claude Code…",systemImage:"terminal") { connectsClaudeCode = true }
                 }
-                .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet() }
+                .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet(m:m) }
                 HStack {
                     Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
                     Spacer()
@@ -95,6 +105,8 @@ struct Console: View {
                 Text("2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir.")
                 Text("3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
                 Text("4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
+                Divider()
+                SkydiveCheck(m:m)
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
         }

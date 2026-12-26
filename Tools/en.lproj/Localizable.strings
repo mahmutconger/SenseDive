@@ -137,6 +137,27 @@
 "3. Başka bir yanıt okunuyorsa yeni yanıt bekler. “Bekleyeni oku” ile dinlersin." = "3. If another answer is being read, the new one waits. Hear it with “Read waiting answer”.";
 "SenseDive kapalıyken veya ekran kilitliyken yanıt alınmaz. Uygulamayı taşırsan metni yeniden kopyala." = "Nothing is received while SenseDive is closed or the screen is locked. If you move the app, copy the text again.";
 
+/* Mute */
+"Sustur" = "Mute";
+"Susturmayı kaldır" = "Unmute";
+"Susturmayı kaldır (bitiş %@)" = "Unmute (ends %@)";
+"Susturuldu, bitiş %@" = "Muted until %@";
+"Yanıtlar bu süre boyunca kendiliğinden okunmaz." = "Answers are not read by themselves during this time.";
+
+/* Connection check */
+"Bağlantı denemesi" = "Connection check";
+"Bağlantıyı dene" = "Check connection";
+"Panele son yanıt %@ geldi." = "The panel last got an answer at %@.";
+"Panele son yanıt %@ geldi, sonunda [son] yoktu. Özel talimat eski olabilir." = "The panel last got an answer at %@, without [son] at the end. The custom instruction may be outdated.";
+"Panele henüz yanıt gelmedi. Skydive’a bir soru sor." = "The panel has not received an answer yet. Ask Skydive a question.";
+"SenseDive tarafı henüz denenmedi." = "SenseDive’s side has not been checked yet.";
+"Önce anahtarı aç." = "Turn on the switch first.";
+"Deneniyor…" = "Checking…";
+"SenseDive tarafı çalışıyor." = "SenseDive’s side works.";
+"Deneme yanıtı ulaşmadı. SenseDive’ı kapatıp yeniden aç." = "The test answer did not arrive. Quit SenseDive and open it again.";
+"Claude Code’dan son yanıt %@ geldi." = "Claude Code last sent an answer at %@.";
+"Claude Code’dan henüz yanıt gelmedi. Ayarı ekledikten sonra bir soru sor." = "Nothing from Claude Code yet. After adding the setting, ask it a question.";
+
 /* Setup */
 "Kurulum" = "Setup";
 "Skydive ile kullan" = "Use with Skydive";

@@ -147,7 +147,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Task { @MainActor in
                 // The screen may have been locked since the answer was sent.
                 guard let self, self.inbox != nil else { return }
-                self.m.submit(answer.text, from: .claudeCode(session: answer.session))
+                self.m.receive(answer)
             }
         }
         guard inbox == nil else { return }
@@ -238,6 +238,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if hotKey?.register() != true { m.shortcut = false }
     }
     @objc func clear() { m.clear() }
+    @objc private func mute(_ item: NSMenuItem) { m.mute(minutes: item.tag) }
+    @objc private func unmute() { m.unmute() }
     @objc func toggleClaudeCode() { m.readsClaudeCode.toggle() }
     @objc func showSettings() {
         window.makeKeyAndOrderFront(nil)
@@ -274,6 +276,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             action(String(localized: "Sonraki cümle"),#selector(nextSentence))
         }
         action(String(localized: "Sesi durdur"),#selector(stop))
+        if let mute = m.mute {
+            action(String(localized: "Susturmayı kaldır (bitiş \(Model.time(mute)))"),#selector(unmute))
+        } else {
+            let choices = NSMenu()
+            for minutes in Mute.choices {
+                let choice = choices.addItem(withTitle:Model.length(minutes),action:#selector(mute(_:)),keyEquivalent:"")
+                choice.target = self
+                choice.tag = minutes
+            }
+            menu.addItem(withTitle:String(localized: "Sustur"),action:nil,keyEquivalent:"").submenu = choices
+        }
         action(String(localized: "Yanıtları temizle"),#selector(clear))
         action(String(localized: "Claude Code yanıtlarını da oku"),#selector(toggleClaudeCode))
         menu.items.last?.state = m.readsClaudeCode ? .on : .off

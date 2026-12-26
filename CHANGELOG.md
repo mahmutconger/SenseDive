@@ -6,6 +6,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Mute automatic reading for 30 minutes, one hour or two hours. It also stays on after a restart of the app.
+- The setup windows show whether answers arrive, and the Claude Code window can check SenseDive's side of the connection.
 - Final answers of Claude Code can be read too, through its Stop hook. This is off by default and needs a one-time setup. Such an answer waits if another one is being read.
 - Headings and list items are read line by line instead of running into each other.
 - Markdown tables are read row by row, with the column name before each value. This also works when the whole table arrives on one line or each row is submitted on its own.

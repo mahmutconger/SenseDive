@@ -29,6 +29,9 @@ public struct Reply: Sendable, Equatable {
     public let leavesOutCode: Bool
     public let leavesOutAddress: Bool
     private static let endMark = #"(?i)\s*\[son\]\s*$"#
+    public static func hasEndMark(_ text: String) -> Bool {
+        text.range(of: endMark, options: .regularExpression) != nil
+    }
 
     /// A whole answer comes from a source that does not use the end mark.
     public init(_ raw: String, isWhole: Bool = false) throws {

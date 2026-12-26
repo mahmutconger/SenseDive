@@ -5,6 +5,8 @@ public enum DeliveryOutcome: Sendable, Hashable {
     case speechNeverStarted, speechTimedOut, speechCancelled, noVoice
     /// Kept until the user asks for it, because another answer was being read.
     case held
+    /// Kept and visible, but reading was muted.
+    case muted
     /// Kept and visible, but not read automatically.
     case skipped(ReplyIssue)
     case rejected(ReplyIssue)
