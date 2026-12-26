@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import Combine
 import SenseDiveCore
+import TurkishSpeechText
 
 @MainActor
 final class Model: ObservableObject {
@@ -33,6 +34,10 @@ final class Model: ObservableObject {
             store?.set(shortcut, forKey: "shortcut")
             shortcutChanged()
         }
+    }
+    /// Words the user wants to hear differently. Never filled from answers.
+    @Published var pronunciations: [Pronunciation] {
+        didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
     }
     @Published private(set) var loginItem = LoginItem.State.off
     @Published var voices: [AVSpeechSynthesisVoice] = []
@@ -73,6 +78,8 @@ final class Model: ObservableObject {
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
+        pronunciations = prefs?.data(forKey: "pronunciations")
+            .flatMap { try? JSONDecoder().decode([Pronunciation].self, from: $0) } ?? []
         speaker = Playback(meter: verification)
         speaker.began = { [weak self] in self?.audible = true }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
@@ -200,7 +207,7 @@ final class Model: ObservableObject {
     }
     private func playbackEnded(_ end: PlaybackEnd) {
         if end == .finished, !pending.isEmpty, let voice = currentVoice {
-            speaker.start(pending.removeFirst(), voice: voice, speed: rate)
+            speaker.start(pending.removeFirst(), voice: voice, speed: rate, pronunciations: pronunciations)
             return
         }
         pending = []
@@ -241,9 +248,10 @@ final class Model: ObservableObject {
         audible = false
         paused = false
         speaking = true
-        speaker.start(text, voice: voice, speed: rate)
+        speaker.start(text, voice: voice, speed: rate, pronunciations: pronunciations)
     }
     func demo() { play("Merhaba. Türkçe seslendirme hazır.") }
+    func hear(_ entry: Pronunciation) { play(entry.written) }
     func repeatLast() {
         unreadRest = false
         brake.reset()

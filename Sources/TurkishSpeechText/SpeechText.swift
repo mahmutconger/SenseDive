@@ -4,8 +4,9 @@ import Foundation
 /// Only the spoken copy changes. A rule applies only where its meaning is clear:
 /// a wrong reading is worse than a clumsy one.
 public enum SpeechText {
-    public static func spoken(_ text: String) -> String {
-        rules.reduce(text) { $1.apply(to: $0) }
+    /// Your own pronunciations come first, so they win over the rules.
+    public static func spoken(_ text: String, pronunciations: [Pronunciation] = []) -> String {
+        rules.reduce(Pronunciation.apply(pronunciations, to: text)) { $1.apply(to: $0) }
     }
 
     /// Splits at sentence ends. Joined, the parts give the same text.
@@ -30,21 +31,22 @@ public enum SpeechText {
         /// Gets the match and its groups. Returns nil to leave the text as it is.
         let replacement: @Sendable ([String]) -> String?
 
-        func apply(to text: String) -> String {
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
-            var result = ""
-            var end = text.startIndex
-            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-                guard let range = Range(match.range, in: text) else { continue }
-                let groups = (0..<match.numberOfRanges).map { index in
-                    Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
-                }
-                result += text[end..<range.lowerBound]
-                result += replacement(groups) ?? groups[0]
-                end = range.upperBound
+        func apply(to text: String) -> String { SpeechText.replace(pattern, in: text, with: replacement) }
+    }
+    static func replace(_ pattern: String, in text: String, with replacement: ([String]) -> String?) -> String {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        var result = ""
+        var end = text.startIndex
+        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let range = Range(match.range, in: text) else { continue }
+            let groups = (0..<match.numberOfRanges).map { index in
+                Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
             }
-            return result + text[end...]
+            result += text[end..<range.lowerBound]
+            result += replacement(groups) ?? groups[0]
+            end = range.upperBound
         }
+        return result + text[end...]
     }
 
     private static let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
