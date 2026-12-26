@@ -31,7 +31,7 @@
 "Ses kesildi" = "Speech was interrupted";
 "Ses başlamadı" = "Speech did not start";
 "Okuma süresi aşıldı" = "Reading took too long";
-"Türkçe ses yükleyin" = "Install a Turkish voice";
+"Bu dil için ses yükleyin" = "Install a voice for this language";
 "Durduruldu" = "Stopped";
 "Oturum açılışı ayarı değiştirilemedi" = "Could not change the login setting";
 "Bu açılışta henüz yanıt gelmedi" = "No answers since launch";
@@ -85,11 +85,15 @@
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";
 "Ses hoparlörden çıkıyor. Skydive’ın mikrofonu açıksa kulaklık tak." = "Sound goes to speakers. Use headphones if Skydive’s microphone is on.";
 "Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan." = "Spoken on this Mac. Use headphones if a microphone is on.";
-"Türkçe ses" = "Turkish voice";
-"Türkçe ses bulunamadı" = "No Turkish voice found";
+"Ana dil" = "Main language";
+"Ses" = "Voice";
+"Bu dil için ses bulunamadı" = "No voice for this language";
+"Diller…" = "Languages…";
+"Diller ve sesler" = "Languages and voices";
+"Bir yanıt açıkça bu dillerden birindeyse seçtiğin sesle okunur. Kısa veya belirsiz yanıtlar ana dilde okunur." = "An answer that is clearly in one of these languages is read with the voice you choose. Short or unclear answers are read in the main language.";
+"Yeni sesleri Sistem Ayarları’ndaki Erişilebilirlik bölümünden indirebilirsin." = "You can download more voices in System Settings, under Accessibility.";
 "%@ · Üstün" = "%@ · Premium";
 "%@ · Gelişmiş" = "%@ · Enhanced";
-"Yenile" = "Refresh";
 "Durdur" = "Stop";
 "Sesi dene" = "Try the voice";
 "Okuma hızı" = "Reading speed";

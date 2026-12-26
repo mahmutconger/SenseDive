@@ -43,6 +43,7 @@ struct Console: View {
     @State private var setup = false
     @State private var copied = false
     @State private var editsPronunciations = false
+    @State private var editsVoices = false
 
     var body: some View {
         VStack(spacing:0) {
@@ -138,15 +139,13 @@ struct Console: View {
         VStack(alignment:.leading,spacing:13) {
             HStack(spacing:10) {
                 Image(systemName:"waveform.circle.fill").font(.title2).foregroundStyle(Palette.green)
-                if m.voices.isEmpty {
-                    Text("Türkçe ses bulunamadı")
-                    Button("Yenile",action:m.refreshVoices)
+                Picker("Ana dil",selection:$m.language) {
+                    ForEach(ReadingLanguage.allCases) { Text(m.name($0)).tag($0) }
+                }.labelsHidden().fixedSize().help("Ana dil")
+                if m.voice(in:m.language) == nil {
+                    Text("Bu dil için ses bulunamadı").lineLimit(1)
                 } else {
-                    Picker("Türkçe ses",selection:$m.voiceID) {
-                        ForEach(m.voices, id:\.identifier) { v in
-                            Text(m.label(v)).tag(v.identifier)
-                        }
-                    }.frame(maxWidth:260)
+                    VoicePicker(m:m,language:m.language).frame(maxWidth:190)
                 }
                 Spacer()
                 Button(action: { if m.speaking { m.stop() } else { m.demo() } }) {
@@ -159,10 +158,16 @@ struct Console: View {
                 Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:49)
                 Button("Telaffuz…") { editsPronunciations = true }
             }
-            Toggle("Başka dildeki yanıtları o dilin sesiyle oku",isOn:$m.readsOtherLanguages).toggleStyle(.switch).controlSize(.small)
+            HStack {
+                Toggle("Başka dildeki yanıtları o dilin sesiyle oku",isOn:$m.readsOtherLanguages).toggleStyle(.switch).controlSize(.small)
+                Spacer()
+                Button("Diller…") { editsVoices = true }
+            }
         }
         .padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
         .sheet(isPresented:$editsPronunciations) { PronunciationSheet(m:m) }
+        // A second sheet on the same view would replace the first one.
+        .background { Color.clear.sheet(isPresented:$editsVoices) { VoicesSheet(m:m) } }
     }
     private var reply: some View {
         VStack(alignment:.leading,spacing:8) {

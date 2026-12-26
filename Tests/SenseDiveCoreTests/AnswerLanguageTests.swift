@@ -1,6 +1,16 @@
 import Testing
 import SenseDiveCore
 
+@Test func theMainLanguageCanChange() {
+    #expect(AnswerLanguage.other(in: "The meeting starts tomorrow at three, so please do not be late.", than: "en") == nil)
+    #expect(AnswerLanguage.other(in: "Toplantı yarın saat üçte başlayacak, lütfen geç kalma.", than: "en") == "tr")
+    #expect(AnswerLanguage.other(in: "Tamam.", than: "en") == nil)
+}
+@Test(arguments: ReadingLanguage.allCases)
+func samplesAreInTheirLanguage(_ language: ReadingLanguage) {
+    #expect(AnswerLanguage.other(in: language.sample, than: "") == language.rawValue)
+}
+
 @Test(arguments: [
     "Toplantı yarın saat üçte başlayacak, lütfen geç kalma.",
     "GitHub’da pull request açtım, build geçti ve main branch güncel.",

@@ -19,7 +19,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
-- **Other languages:** a longer answer that is clearly in another language, such as English or German, is read with the system voice for it. Short or unclear answers are read in Turkish. The language is recognized on your Mac, and you can turn this off
+- **Six reading languages:** Turkish, English, German, French, Spanish and Italian, each with a voice you choose. A longer answer that is clearly in one of them is read with that voice. Short or unclear answers are read in the main language, which is Turkish until you change it. Other languages use the system voice. The language is recognized on your Mac
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
 - **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
 - **Follow along:** the sentence being read is marked in the settings window, and the panel shows it
@@ -45,7 +45,7 @@ Skydive has no documented event for passing its answers to another app, so Sense
 
 - Apple silicon Mac with macOS 26 or later
 - Swift 6.2 or later (Xcode or the Command Line Tools)
-- An installed Turkish (`tr-TR`) system voice
+- An installed system voice for your main language, for example Turkish (`tr-TR`)
 - ChatGPT for Mac with Skydive
 
 ## Build from source
