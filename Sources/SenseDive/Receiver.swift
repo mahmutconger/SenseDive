@@ -131,9 +131,13 @@ struct ReceiverView: View {
                 Text(model.hasDraft ? String(localized: "Return ile gönder") : model.status).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if model.audible {
+                    Button(action: model.previousSentence) { Image(systemName: "backward.end.fill").foregroundStyle(Palette.green) }
+                        .accessibilityLabel("Önceki cümle").help("Önceki cümle")
                     Button(action: model.toggleSpeech) {
                         Image(systemName: model.paused ? "play.circle.fill" : "pause.circle.fill").foregroundStyle(Palette.green).font(.title3)
                     }.accessibilityLabel(model.paused ? "Devam et" : "Duraklat").help(model.paused ? "Devam et" : "Duraklat")
+                    Button(action: model.nextSentence) { Image(systemName: "forward.end.fill").foregroundStyle(Palette.green) }
+                        .accessibilityLabel("Sonraki cümle").help("Sonraki cümle")
                 }
                 if model.speaking {
                     Button(action: model.stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }

@@ -8,18 +8,21 @@ enum PlaybackEnd: Sendable {
 }
 
 private final class SpeechEvents: NSObject, AVSpeechSynthesizerDelegate, Sendable {
-    let began: @Sendable () -> Void
+    /// Gets the place of the utterance that began.
+    let began: @Sendable (Int) -> Void
     let done: @Sendable (PlaybackEnd) -> Void
-    /// The answer ends with its last sentence, not with the first one that finishes.
-    let last: ObjectIdentifier
-    init(last: ObjectIdentifier, began: @escaping @Sendable () -> Void, done: @escaping @Sendable (PlaybackEnd) -> Void) {
-        self.last = last
+    let order: [ObjectIdentifier]
+    init(order: [ObjectIdentifier], began: @escaping @Sendable (Int) -> Void, done: @escaping @Sendable (PlaybackEnd) -> Void) {
+        self.order = order
         self.began = began
         self.done = done
     }
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) { began() }
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        if let place = order.firstIndex(of: ObjectIdentifier(utterance)) { began(place) }
+    }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        if ObjectIdentifier(utterance) == last { done(.finished) }
+        // The answer ends with its last sentence, not with the first one that finishes.
+        if ObjectIdentifier(utterance) == order.last { done(.finished) }
     }
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(.cancelled) }
 }
@@ -33,6 +36,10 @@ final class Playback {
     private var startLimit: Task<Void, Never>?
     private var awake: (any NSObjectProtocol)?
     private var length = 0
+    private var sentences: [String] = []
+    private var position = ReadingPosition(count: 0)
+    private var voice: AVSpeechSynthesisVoice?
+    private var speed = 1.0
     private(set) var paused = false
     private let meter: Meter?
     var began: (() -> Void)?
@@ -42,21 +49,31 @@ final class Playback {
 
     func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation]) {
         stop()
-        let id = gate.begin()
-        let synth = AVSpeechSynthesizer()
         let spoken = SpeechText.spoken(text, pronunciations: pronunciations)
         // The offline check renders one utterance.
-        let utterances = (meter == nil ? SpeechText.sentences(spoken) : [spoken]).map { sentence in
+        sentences = meter == nil ? SpeechText.sentences(spoken) : [spoken]
+        position = ReadingPosition(count: sentences.count)
+        self.voice = voice
+        self.speed = speed
+        read(from: 0)
+    }
+    /// The synthesizer cannot go back, so every skip starts a new one at the chosen sentence.
+    private func read(from first: Int) {
+        halt()
+        position.move(to: first)
+        let id = gate.begin()
+        let synth = AVSpeechSynthesizer()
+        let rest = sentences[first...]
+        let utterances = rest.map { sentence in
             let u = AVSpeechUtterance(string: sentence)
             u.voice = voice
             u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
             return u
         }
-        guard let last = utterances.last else { return }
         let observer = SpeechEvents(
-            last: ObjectIdentifier(last),
-            began: { [weak self] in
-                Task { @MainActor in self?.begin(id) }
+            order: utterances.map { ObjectIdentifier($0) },
+            began: { [weak self] place in
+                Task { @MainActor in self?.begin(id, first + place) }
             },
             done: { [weak self] end in
                 Task { @MainActor in self?.finish(id, end) }
@@ -64,7 +81,7 @@ final class Playback {
         engine = synth
         events = observer
         synth.delegate = observer
-        length = spoken.count
+        length = rest.reduce(0) { $0 + $1.count }
         limitTime(id)
         // Offline rendering may not report a start, so only real playback has this limit.
         if meter == nil {
@@ -115,8 +132,20 @@ final class Playback {
         keepAwake()
     }
 
-    private func begin(_ id: UUID) {
+    /// Repeats the current sentence, or goes to the one before it right after a sentence began.
+    func back() {
+        guard gate.active != nil else { return }
+        read(from: position.back())
+    }
+    /// After the last sentence the answer is over.
+    func forward() {
+        guard let id = gate.active else { return }
+        if let next = position.next { read(from: next) } else { finish(id, .finished) }
+    }
+
+    private func begin(_ id: UUID, _ index: Int) {
         guard gate.active == id else { return }
+        position.move(to: index)
         startLimit?.cancel()
         startLimit = nil
         began?()
@@ -127,6 +156,10 @@ final class Playback {
         completed?(end)
     }
     func stop() {
+        halt()
+        sentences = []
+    }
+    private func halt() {
         gate.stop()
         timeout?.cancel()
         timeout = nil

@@ -21,6 +21,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab"
 - **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
+- **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
 - **Menu bar control:** show or hide the panel, stop speech, clear the last answer

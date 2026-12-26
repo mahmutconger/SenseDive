@@ -278,6 +278,14 @@ final class Model: ObservableObject {
         problem = true
         notice = String(localized: "Oturum açılışı ayarı değiştirilemedi")
     }
+    func previousSentence() { skip(speaker.back) }
+    func nextSentence() { skip(speaker.forward) }
+    private func skip(_ move: () -> Void) {
+        guard audible else { return }
+        move()
+        // A skip during a pause goes on reading.
+        paused = speaker.paused
+    }
     /// Two voices can share a name, so the better ones are marked.
     func label(_ voice: AVSpeechSynthesisVoice) -> String {
         switch voice.quality {

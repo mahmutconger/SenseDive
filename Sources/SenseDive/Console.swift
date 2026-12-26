@@ -63,6 +63,7 @@ struct Console: View {
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
                 Toggle("Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
+                    .help("Okuma sürerken ⌃⇧⌘← önceki, ⌃⇧⌘→ sonraki cümleye geçer.")
                 HStack {
                     Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
                     Spacer()
