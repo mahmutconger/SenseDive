@@ -44,6 +44,14 @@ final class Model: ObservableObject {
         }
     }
     @Published var readsOtherLanguages: Bool { didSet { store?.set(readsOtherLanguages, forKey: "otherLanguages") } }
+    /// Also accept the final answers of Claude Code. Off until the user sets it up.
+    @Published var readsClaudeCode: Bool {
+        didSet {
+            store?.set(readsClaudeCode, forKey: "claudeCode")
+            claudeCodeChanged()
+        }
+    }
+    var claudeCodeChanged: () -> Void = {}
     /// Words the user wants to hear differently. Never filled from answers.
     @Published var pronunciations: [Pronunciation] {
         didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
@@ -104,6 +112,7 @@ final class Model: ObservableObject {
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
+        readsClaudeCode = prefs?.bool(forKey: "claudeCode") ?? false
         // The offline check always reads Turkish.
         readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
@@ -160,10 +169,13 @@ final class Model: ObservableObject {
             guard !session.isRepeat(text) else { return flow.submitted(from: source) }
             // An answer that ended with its mark has no further parts.
             // Nor does an older one that is on screen again.
-            if let last = session.last, !last.isComplete, !session.showsOlder { return extend(text, from: source) }
+            if let last = session.current, last.source == source, !last.reply.isComplete, !session.showsOlder {
+                return extend(text, from: source)
+            }
         }
+        if source.sendsWholeAnswers, readsAnswer, session.current?.source != source { return hold(text, from: source) }
         do {
-            let spoken = try session.submit(text)
+            let spoken = try session.submit(text, from: source)
             flow.submitted(from: source)
             accept()
             if let spoken {
@@ -189,6 +201,17 @@ final class Model: ObservableObject {
             // The answer being read is unrelated to a refused one, so it goes on.
             refuse(error, from: source)
             showsPrevious = session.last != nil
+        }
+    }
+    /// An answer is being read, not a voice sample.
+    private var readsAnswer: Bool { speaking && part?.offset != nil }
+    /// An answer from elsewhere does not talk over the one being read.
+    private func hold(_ text: String, from source: ReplySource) {
+        do {
+            try session.hold(text, from: source)
+            deliveries.hold()
+        } catch {
+            refuse(error, from: source)
         }
     }
     /// Adds a part that came right after the previous one, as separate paragraphs do.
@@ -232,7 +255,8 @@ final class Model: ObservableObject {
     private func finishNotice() {
         problem = unreadRest || session.mayBeCut
         notice = unreadRest ? String(localized: "Devamı için Tekrar oku’ya bas") :
-            session.mayBeCut ? String(localized: "Yanıt eksik olabilir") : leftOutNotice ?? String(localized: "Okuma tamamlandı")
+            session.mayBeCut ? String(localized: "Yanıt eksik olabilir") :
+            !session.waiting.isEmpty ? String(localized: "Yeni yanıt bekliyor") : leftOutNotice ?? String(localized: "Okuma tamamlandı")
     }
     /// Says what was not read of the answer. A voice sample is not part of it.
     private var leftOutNotice: String? {
@@ -354,10 +378,26 @@ final class Model: ObservableObject {
         play(Part(text: language.sample, offset: nil, language: language))
     }
     func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil, language: .turkish)) }
+    /// Reads the answer that waits, or else the one on screen again.
     func repeatLast() {
-        unreadRest = false
         brake.reset()
-        if let s = session.last?.narration, !s.isEmpty { play(Part(text: s, offset: 0)) }
+        if session.showWaiting() { resetNotices() }
+        unreadRest = false
+        guard let s = session.last?.narration else { return }
+        guard !s.isEmpty else {
+            stop()
+            problem = true
+            notice = String(localized: "Okunacak düz metin yok")
+            return
+        }
+        play(Part(text: s, offset: 0))
+    }
+    private func resetNotices() {
+        notice = nil
+        problem = false
+        rejection = nil
+        showsPrevious = false
+        unreadRest = false
     }
     func toggleBody() { session.toggleBody() }
     /// Shows an older answer. "Tekrar oku" then reads it.
@@ -366,15 +406,12 @@ final class Model: ObservableObject {
         stop()
         // `flow` stays as it is, so the rest of a refused answer is still ignored.
         session.recall(id)
-        notice = nil
-        problem = false
-        rejection = nil
-        showsPrevious = false
-        unreadRest = false
+        resetNotices()
     }
     /// Voice-only mode hides the text here too.
     func title(_ answer: Answer) -> String {
         let time = answer.date.formatted(date: .omitted, time: .standard)
+            + (answer.source.sendsWholeAnswers ? " · Claude Code" : "")
         guard mode.showsBody else { return time }
         let text = (answer.reply.narration.isEmpty ? answer.reply.original : answer.reply.narration)
             .replacingOccurrences(of: "\n", with: " ")
@@ -440,13 +477,19 @@ final class Model: ObservableObject {
         audible = false
         problem = false
     }
+    /// Skydive has closed. Its answers go, but an answer from elsewhere is read to its end.
+    func skydiveClosed() {
+        if !readsAnswer || session.current?.source == .panel {
+            stop()
+            resetNotices()
+        }
+        flow.reset()
+        session.forget(.panel)
+        eraseDraft()
+    }
     func clear() {
         stop()
-        notice = nil
-        problem = false
-        rejection = nil
-        showsPrevious = false
-        unreadRest = false
+        resetNotices()
         flow.reset()
         session.clear()
         eraseDraft()

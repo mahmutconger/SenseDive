@@ -30,10 +30,11 @@ public struct Reply: Sendable, Equatable {
     public let leavesOutAddress: Bool
     private static let endMark = #"(?i)\s*\[son\]\s*$"#
 
-    public init(_ raw: String) throws {
+    /// A whole answer comes from a source that does not use the end mark.
+    public init(_ raw: String, isWhole: Bool = false) throws {
         guard raw.utf8.count <= 32_768 else { throw ReplyIssue.oversize }
-        let mark = raw.range(of: Self.endMark, options: .regularExpression)
-        isComplete = mark != nil
+        let mark = isWhole ? nil : raw.range(of: Self.endMark, options: .regularExpression)
+        isComplete = isWhole || mark != nil
         // The mark goes first, so it cannot hide a bare code from the filter.
         let clean = raw[..<(mark?.lowerBound ?? raw.endIndex)].trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { throw ReplyIssue.empty }
@@ -46,11 +47,16 @@ public struct Reply: Sendable, Equatable {
         text.replace(#"(?i)\b(?:https?://|www\.)[^\s|]+"#) { _ in address = true; return " " }
         (leavesOutCode, leavesOutAddress) = (code, address)
         let hasTable = MarkdownTable.rewrite(&text)
+        // Headings and list items often have no period, so they would run into the next line.
+        let end = MarkdownTable.rowEnd
+        text.replace(#"(?m)^[ \t]*#{1,6}[ \t]+(.+)$"#) { end + $0[1] + end }
+        text.replace(#"(?m)^[ \t]*\d{1,2}[.)][ \t]+"#) { end + $0[0] }
+        text.replace(#"(?<![.!?…:;,\s])[ \t]*\n[ \t]*\n"#) { _ in end }
         for (pattern, replacement) in [
-            (#"(?m)^\s*(?:#{1,6}|[-*+>])\s+"#, ""),
+            (#"(?m)^\s*(?:#{1,6}|[-*+>])\s+"#, end),
             (#"\*\*|__|`"#, ""),
             (#"\s+"#, " "),
-            (" ?(?:\(MarkdownTable.rowEnd) ?)+", "\n"),
+            (" ?(?:\(end) ?)+", "\n"),
             (#"^\s+|\s+$"#, "")
         ] {
             text.replace(pattern) { _ in replacement }
@@ -100,6 +106,7 @@ public struct PlaybackGate: Sendable {
 public struct Answer: Sendable, Identifiable {
     public let id: Int
     public let date: Date
+    public let source: ReplySource
     public fileprivate(set) var reply: Reply
 }
 
@@ -109,7 +116,11 @@ public struct Session: Sendable {
     public private(set) var answers: [Answer] = []
     /// The answer on screen: the newest one, unless an older one was chosen.
     public private(set) var currentID: Int?
-    public var last: Reply? { answers.first { $0.id == currentID }?.reply }
+    public var current: Answer? { answers.first { $0.id == currentID } }
+    public var last: Reply? { current?.reply }
+    /// Answers that arrived while another one was being read, oldest first.
+    public private(set) var waiting: [Answer] = []
+    private var nextID = 1
     public var showsOlder: Bool { currentID != answers.last?.id }
     public private(set) var mode: ReplyMode
     public private(set) var revealed = false
@@ -129,6 +140,7 @@ public struct Session: Sendable {
     public mutating func toggleBody() { revealed.toggle() }
     public mutating func clear() {
         answers = []
+        waiting = []
         currentID = nil
         count = 0
         revealed = false
@@ -136,9 +148,42 @@ public struct Session: Sendable {
     }
     /// Shows an older answer again. The next one that arrives replaces it on screen.
     public mutating func recall(_ id: Int) {
+        if let place = waiting.firstIndex(where: { $0.id == id }) { add(waiting.remove(at: place)) }
         guard answers.contains(where: { $0.id == id }) else { return }
         currentID = id
         revealed = false
+    }
+    /// Keeps an answer without showing it.
+    public mutating func hold(_ text: String, from source: ReplySource, at date: Date = .now) throws {
+        waiting.append(try answer(text, source, date))
+        waiting.removeFirst(max(waiting.count - Self.answerLimit, 0))
+        count += 1
+    }
+    /// Shows the answer that has waited longest. False if there is none.
+    public mutating func showWaiting() -> Bool {
+        guard let next = waiting.first else { return false }
+        recall(next.id)
+        return true
+    }
+    /// Removes the answers of one source, for example when it closes.
+    public mutating func forget(_ source: ReplySource) {
+        answers.removeAll { $0.source == source }
+        waiting.removeAll { $0.source == source }
+        lastPart = nil
+        if current == nil {
+            currentID = answers.last?.id
+            revealed = false
+        }
+        if answers.isEmpty, waiting.isEmpty { count = 0 }
+    }
+    private mutating func answer(_ text: String, _ source: ReplySource, _ date: Date) throws -> Answer {
+        let reply = try Reply(text, isWhole: source.sendsWholeAnswers)
+        defer { nextID += 1 }
+        return Answer(id: nextID, date: date, source: source, reply: reply)
+    }
+    private mutating func add(_ answer: Answer) {
+        answers.append(answer)
+        answers.removeFirst(max(answers.count - Self.answerLimit, 0))
     }
     /// True if the text equals the newest submission. Only meaningful right after it:
     /// equal answers to separate questions must both be read.
@@ -161,13 +206,12 @@ public struct Session: Sendable {
         guard !joined.isLong else { throw ReplyIssue.long }
         return fresh
     }
-    public mutating func submit(_ text: String, at date: Date = .now) throws -> String? {
-        let reply = try Reply(text)
-        let id = (answers.last?.id ?? 0) + 1
-        answers.append(Answer(id: id, date: date, reply: reply))
-        answers.removeFirst(max(answers.count - Self.answerLimit, 0))
-        currentID = id
-        if reply.isComplete { knowsEndMark = true }
+    public mutating func submit(_ text: String, from source: ReplySource = .panel, at date: Date = .now) throws -> String? {
+        let answer = try answer(text, source, date)
+        let reply = answer.reply
+        add(answer)
+        currentID = answer.id
+        if reply.isComplete, !source.sendsWholeAnswers { knowsEndMark = true }
         lastPart = text.trimmingCharacters(in: .whitespacesAndNewlines)
         count += 1
         revealed = false

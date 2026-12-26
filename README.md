@@ -27,9 +27,11 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
+- **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code)
+- **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
-- **Private by design:** the app has no network code and asks for no Microphone, Screen Recording or Accessibility permission
+- **Private by design:** the app makes no network connections and asks for no Microphone, Screen Recording or Accessibility permission
 
 ## How it works
 
@@ -81,14 +83,30 @@ To check the setup, ask Skydive what your custom instructions say about SenseDiv
 
 Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Read again** to go on.
 
+## Connect Claude Code
+
+This is optional and works without Skydive. It uses the [Stop hook](https://code.claude.com/docs/en/hooks#stop), which gives SenseDive the final answer of a finished turn. No extra model request is made.
+
+1. In the SenseDive settings, select **Claude Code…** and copy the text.
+2. Add it to `~/.claude/settings.json`, or to `.claude/settings.local.json` in one project. If the file has a `hooks` section, add the `Stop` part inside it. SenseDive never edits these files.
+3. Turn on **Also read Claude Code answers**. The menu bar has the same switch.
+
+- Subagents, errors and turns that another Stop hook keeps going are not read.
+- An answer that arrives while another one is read waits, unless it is from the same session. Press **Read waiting answer** or Control-Shift-Space.
+- Nothing is received while SenseDive is closed, the display is asleep or the screen is locked. Such answers are not read later.
+- Scripts that run `claude -p` trigger the hook too.
+- If you move the app, copy the text again. To disconnect, remove the entry from the settings file.
+
 ## Privacy and limits
 
-- Only the last ten answers are kept, in memory and never on disk. All of them are cleared on screen lock, sleep and quit, and when Skydive closes.
+- Only the last ten answers are kept, in memory and never on disk. All of them are cleared on screen lock, sleep and quit. Skydive's answers are also cleared when it closes.
 - Your pronunciations are stored in the app's preferences on your Mac. They never come from answers.
 - The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
 - The answer field cannot verify who typed into it.
+- Claude Code answers arrive through a local socket file that other user accounts cannot open. It exists only while the switch is on. Any program that runs as you could also send text to it.
+- Hiding the panel does not stop Claude Code answers. Use their own switch for that.
 - The secret filter blocks some patterns, such as API keys and labeled passwords. It can miss secrets, for example a password without digits written in plain prose, and it can reject harmless text.
 - Answers over 4,000 characters are kept but not read automatically. Press **Read again** to hear them. Submissions over 32 KB are refused.
 - The panel stays visible over apps in full screen. Opening SenseDive again from there takes you back to the desktop.

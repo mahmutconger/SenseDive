@@ -6,6 +6,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Final answers of Claude Code can be read too, through its Stop hook. This is off by default and needs a one-time setup. Such an answer waits if another one is being read.
+- Headings and list items are read line by line instead of running into each other.
 - Markdown tables are read row by row, with the column name before each value. This also works when the whole table arrives on one line or each row is submitted on its own.
 - The status line says when code or a bare link was left out of the reading.
 - The last ten answers can be shown and read again from the settings window. They are only kept in memory and are cleared at the same moments as before, such as when the screen locks.
@@ -28,6 +30,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Changed
 
+- When Skydive closes, only its own answers are cleared.
 - Paragraphs submitted one after another, less than four seconds apart, are read in order as one answer. Before, each one cut off the one before it. The same text sent twice in a row that quickly is read once.
 - Answers are read sentence by sentence.
 - If a paragraph is refused, the paragraphs that follow it right away are ignored too.

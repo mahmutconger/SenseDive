@@ -36,7 +36,8 @@ import SenseDiveCore
 }
 @Test func markdown() throws {
     let r = try Reply("**Başlık**\n```swift\nlet x = 12\n```\n[Detay](https://example.org)")
-    #expect(r.narration == "Başlık Detay")
+    // The code is left out, and the lines around it stay apart.
+    #expect(r.narration == "Başlık\nDetay")
     #expect(r.original.contains("swift"))
 }
 @Test func noCodeOrURLs() {
