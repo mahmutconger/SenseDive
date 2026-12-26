@@ -85,7 +85,15 @@ final class Model: ObservableObject {
         let offset: Int?
         /// Set when the language is known, as for a voice sample.
         var language: ReadingLanguage?
+        /// Where reading begins in the text.
+        var start = 0
     }
+    /// Which answer is being read. A newer one may already be on screen when this one stops.
+    private var readingID: Int?
+    /// Where reading stopped before the end: the answer, and the place of the sentence in it.
+    @Published private var stoppedAt: (id: Int, place: Int)?
+    /// The answer on screen was stopped midway.
+    var canContinue: Bool { !speaking && stoppedAt != nil && stoppedAt?.id == session.currentID }
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
     var togglePanel: () -> Void = {}
@@ -366,6 +374,7 @@ final class Model: ObservableObject {
             speak(next, voice)
             return
         }
+        if end != .finished { rememberPlace() }
         pending = []
         speaking = false
         audible = false
@@ -392,6 +401,10 @@ final class Model: ObservableObject {
     private func play(_ part: Part, delivered: Bool = false) {
         guard !part.text.isEmpty else { return }
         pending = []
+        if part.offset != nil {
+            readingID = session.currentID
+            if stoppedAt?.id == readingID { stoppedAt = nil }
+        }
         if !delivered { deliveries.close(.stopped) }
         rejection = nil
         guard let voice = voice(for: part) else {
@@ -411,7 +424,7 @@ final class Model: ObservableObject {
         self.part = part
         sentence = nil
         otherLanguage = choice.code == language.rawValue ? nil : choice.code
-        speaker.start(part.text, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
+        speaker.start(part.text, at: part.start, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
     }
     /// Falls back to the main language, so a missing voice never makes an answer silent.
     private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, code: String)? {
@@ -468,6 +481,21 @@ final class Model: ObservableObject {
         }
         play(Part(text: s, offset: 0))
     }
+    private func rememberPlace() {
+        if let sentence, let readingID, readsAnswer { stoppedAt = (readingID, sentence.lowerBound) }
+    }
+    /// Goes on with the sentence at which reading stopped.
+    func continueReading() {
+        guard canContinue, let stoppedAt else { return }
+        read(from: stoppedAt.place)
+    }
+    /// Reads the answer on screen from the sentence at this place in its text.
+    func read(from place: Int) {
+        guard let reply = session.last, let start = reply.narrationOffset(at: place) else { return }
+        brake.reset()
+        unreadRest = false
+        play(Part(text: reply.narration, offset: 0, start: start))
+    }
     private func resetNotices() {
         notice = nil
         problem = false
@@ -495,7 +523,10 @@ final class Model: ObservableObject {
     }
     /// Pauses, goes on, or reads the last answer again when nothing is being read.
     func toggleSpeech() {
-        guard speaking else { return repeatLast() }
+        guard speaking else {
+            if session.waiting.isEmpty, canContinue { continueReading() } else { repeatLast() }
+            return
+        }
         // Speech that has not begun yet cannot be paused.
         guard audible else { return stop() }
         if speaker.paused { speaker.resume() } else { speaker.pause() }
@@ -540,6 +571,7 @@ final class Model: ObservableObject {
         output = .current
     }
     func stop() {
+        rememberPlace()
         pending = []
         part = nil
         sentence = nil
@@ -567,6 +599,7 @@ final class Model: ObservableObject {
         stop()
         resetNotices()
         flow.reset()
+        stoppedAt = nil
         session.clear()
         eraseDraft()
     }

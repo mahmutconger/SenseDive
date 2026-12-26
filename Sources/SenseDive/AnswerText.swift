@@ -5,14 +5,30 @@ import SwiftUI
 struct AnswerText: NSViewRepresentable {
     let text: String
     let sentence: Range<Int>?
+    /// Gets the place in the text where reading should begin.
+    let read: (Int) -> Void
 
-    @MainActor final class Coordinator { var shown: Range<Int>? }
+    @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
+        var shown: Range<Int>?
+        var read: (Int) -> Void = { _ in }
+
+        func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
+            let item = NSMenuItem(title: String(localized: "Buradan oku"), action: #selector(readFromHere), keyEquivalent: "")
+            item.target = self
+            item.tag = charIndex
+            menu.insertItem(item, at: 0)
+            menu.insertItem(.separator(), at: 1)
+            return menu
+        }
+        @objc private func readFromHere(_ item: NSMenuItem) { read(item.tag) }
+    }
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSTextView.scrollableTextView()
         scroll.drawsBackground = false
         if let view = scroll.documentView as? NSTextView {
+            view.delegate = context.coordinator
             view.isEditable = false
             view.isSelectable = true
             view.isRichText = false
@@ -25,6 +41,7 @@ struct AnswerText: NSViewRepresentable {
         return scroll
     }
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.read = read
         guard let view = scroll.documentView as? NSTextView, let storage = view.textStorage else { return }
         let changed = view.string != text
         guard changed || context.coordinator.shown != sentence else { return }

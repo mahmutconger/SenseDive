@@ -18,12 +18,14 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Hands-free:** the agent delivers the answer, so you never select, copy or paste it
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio. The status line says when code or a link was not read
+- **Short file names:** a path such as `Sources/App/Model.swift:42` is read as "Model.swift"
 - **Tables:** each row of a Markdown table is read with its column names, for example "Şehir: İzmir, Nüfus: 4,5 milyon"
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
 - **Six reading languages:** Turkish, English, German, French, Spanish and Italian, each with a voice you choose. A longer answer that is clearly in one of them is read with that voice. Short or unclear answers are read in the main language, which is Turkish until you change it. Other languages use the system voice. The language is recognized on your Mac
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
-- **Pause from anywhere:** Control-Shift-Space pauses, resumes, or reads the last answer again. You can turn it off in the settings
+- **Pause from anywhere:** Control-Shift-Space pauses, resumes, continues a stopped answer, or reads the last one again. You can turn it off in the settings
 - **Follow along:** the sentence being read is marked in the settings window, and the panel shows it
+- **Continue where you stopped:** Control-Shift-Space or the play button goes on with the sentence at which reading stopped. Right-click a sentence in the settings window to read from there
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications

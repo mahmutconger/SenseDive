@@ -200,11 +200,16 @@ struct Console: View {
                     Text(verbatim: "Claude Code").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
+                if m.canContinue {
+                    Button("Devam et",systemImage:"play.fill",action:m.continueReading).controlSize(.small)
+                        .help("Kaldığı cümleden devam et")
+                }
                 Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
             Group {
                 if let text = m.session.visibleText {
-                    AnswerText(text:text,sentence:m.sentence)
+                    AnswerText(text:text,sentence:m.sentence,read:m.read(from:))
+                        .help("Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç.")
                 } else {
                     Text(m.session.last == nil ?
                         "Skydive, SenseDive panelindeki Yanıt alanına yazıp Return’e bastığında yanıt burada görünür." : "Yanıt gizli.")

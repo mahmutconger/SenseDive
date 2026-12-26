@@ -48,7 +48,9 @@ final class Playback {
 
     init(meter: Meter? = nil) { self.meter = meter }
 
-    func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation], isTurkish: Bool) {
+    /// Begins with the sentence at the given place in the text.
+    func start(_ text: String, at place: Int = 0, voice: AVSpeechSynthesisVoice, speed: Double,
+               pronunciations: [Pronunciation], isTurkish: Bool) {
         stop()
         sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations, isTurkish: isTurkish)
         // The offline check renders one utterance.
@@ -56,7 +58,7 @@ final class Playback {
         position = ReadingPosition(count: sentences.count)
         self.voice = voice
         self.speed = speed
-        read(from: 0)
+        read(from: sentences.firstIndex { ($0.source?.upperBound ?? 0) > place } ?? 0)
     }
     /// The synthesizer cannot go back, so every skip starts a new one at the chosen sentence.
     private func read(from first: Int) {

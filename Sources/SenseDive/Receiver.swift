@@ -139,6 +139,11 @@ struct ReceiverView: View {
                     Button(action: model.nextSentence) { Image(systemName: "forward.end.fill").foregroundStyle(Palette.green) }
                         .accessibilityLabel("Sonraki cümle").help("Sonraki cümle")
                 }
+                if model.canContinue {
+                    Button(action: model.continueReading) {
+                        Image(systemName: "play.circle.fill").foregroundStyle(Palette.green).font(.title3)
+                    }.accessibilityLabel("Kaldığı cümleden devam et").help("Kaldığı cümleden devam et")
+                }
                 if model.speaking {
                     Button(action: model.stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }
                         .accessibilityLabel("Sesi durdur").help("Sesi durdur")

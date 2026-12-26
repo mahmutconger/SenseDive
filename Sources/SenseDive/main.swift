@@ -224,6 +224,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc func stop() { m.stop() }
     @objc func toggleSpeech() { m.toggleSpeech() }
+    @objc private func continueReading() { m.continueReading() }
     @objc func previousSentence() { m.previousSentence() }
     @objc func nextSentence() { m.nextSentence() }
     private func updateSkipKeys(reading: Bool) {
@@ -275,6 +276,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             action(String(localized: "Önceki cümle"),#selector(previousSentence))
             action(String(localized: "Sonraki cümle"),#selector(nextSentence))
         }
+        if m.canContinue { action(String(localized: "Kaldığı cümleden devam et"),#selector(continueReading)) }
         action(String(localized: "Sesi durdur"),#selector(stop))
         if let mute = m.mute {
             action(String(localized: "Susturmayı kaldır (bitiş \(Model.time(mute)))"),#selector(unmute))
