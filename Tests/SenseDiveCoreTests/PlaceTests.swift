@@ -11,7 +11,7 @@ private func shown(_ reply: Reply, _ piece: String, in part: String, at offset: 
 @Test func placesSkipWhatIsNotRead() throws {
     let reply = try Reply("**Merhaba.** Bak: https://ornek.com/a\n\n```\nkod\n```\n- [Belge](https://ornek.com) hazır. Son. [son]")
     let text = reply.narration
-    #expect(text == "Merhaba. Bak: Belge hazır. Son.")
+    #expect(text == "Merhaba. Bak:\nBelge hazır. Son.")
     #expect(shown(reply, "Merhaba.", in: text, at: 0) == "Merhaba.")
     #expect(shown(reply, "Son.", in: text, at: 0) == "Son.")
     #expect(shown(reply, "Belge hazır.", in: text, at: 0) == "[Belge](https://ornek.com) hazır.")

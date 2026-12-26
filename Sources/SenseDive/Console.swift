@@ -44,6 +44,7 @@ struct Console: View {
     @State private var copied = false
     @State private var editsPronunciations = false
     @State private var editsVoices = false
+    @State private var connectsClaudeCode = false
 
     var body: some View {
         VStack(spacing:0) {
@@ -65,6 +66,12 @@ struct Console: View {
                 }
                 Toggle("Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
                     .help("Okuma sürerken ⌃⇧⌘← önceki, ⌃⇧⌘→ sonraki cümleye geçer.")
+                HStack {
+                    Toggle("Claude Code yanıtlarını da oku",isOn:$m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
+                    Spacer()
+                    Button("Claude Code…",systemImage:"terminal") { connectsClaudeCode = true }
+                }
+                .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet() }
                 HStack {
                     Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
                     Spacer()
@@ -177,6 +184,9 @@ struct Console: View {
                     Text(verbatim: "\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
                 }
+                if m.session.current?.source.sendsWholeAnswers == true {
+                    Text(verbatim: "Claude Code").font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
@@ -192,20 +202,25 @@ struct Console: View {
             }.frame(height:63)
             Text(m.tally).font(.caption).foregroundStyle(.secondary)
             HStack {
-                Button(action:m.repeatLast) { Label(m.showsEarlier ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise") }
-                    .disabled(m.session.last?.narration.isEmpty != false)
+                Button(action:m.repeatLast) {
+                    if m.session.waiting.isEmpty {
+                        Label(m.showsEarlier ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise")
+                    } else {
+                        Label("Bekleyeni oku",systemImage:"play")
+                    }
+                }.disabled(m.session.waiting.isEmpty && m.session.last?.narration.isEmpty != false)
                 if !m.mode.showsBody && m.session.last != nil {
                     Button(m.session.revealed ? "Gizle":"Metni göster",action:m.toggleBody)
                 }
                 Spacer()
-                if m.session.answers.count > 1 {
+                if m.session.answers.count + m.session.waiting.count > 1 {
                     Menu {
                         Picker("Son yanıtlar",selection:Binding(get:{ m.session.currentID ?? 0 },set:{ m.recall($0) })) {
-                            ForEach(m.session.answers.reversed()) { answer in Text(verbatim:m.title(answer)).tag(answer.id) }
+                            ForEach((m.session.answers + m.session.waiting).reversed()) { answer in Text(verbatim:m.title(answer)).tag(answer.id) }
                         }.pickerStyle(.inline).labelsHidden()
                     } label: { Label("Son yanıtlar",systemImage:"clock") }.fixedSize()
                 }
-                Button(action:m.clear) { Label("Temizle",systemImage:"trash") }.disabled(m.session.last == nil)
+                Button(action:m.clear) { Label("Temizle",systemImage:"trash") }.disabled(m.session.last == nil && m.session.waiting.isEmpty)
             }
         }.padding(15).background { RoundedRectangle(cornerRadius:14).fill(Color(nsColor: .controlBackgroundColor)) }
     }

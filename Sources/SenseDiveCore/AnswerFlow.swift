@@ -13,11 +13,17 @@ public struct AnswerFlow: Sendable {
     /// part can take any time, so the moment of the Return would not work here.
     /// Text from another source never continues an answer.
     public func follows(startedAt start: ContinuousClock.Instant, from source: ReplySource = .panel) -> Bool {
-        guard let lastSubmission, lastSource == source else { return false }
+        guard !source.sendsWholeAnswers, let lastSubmission, lastSource == source else { return false }
         return lastSubmission.duration(to: start) < Self.window
     }
     public mutating func submitted(refused: Bool = false, at time: ContinuousClock.Instant = .now,
                                    from source: ReplySource = .panel) {
+        guard !source.sendsWholeAnswers else {
+            // A whole answer takes the place of the one before it, so nothing can continue that one.
+            // The rest of a refused answer must still be recognized.
+            if !refused, !self.refused { reset() }
+            return
+        }
         lastSubmission = time
         lastSource = source
         self.refused = refused

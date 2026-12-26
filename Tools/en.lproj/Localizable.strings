@@ -123,6 +123,20 @@
 "Dinle" = "Listen";
 "Sil" = "Delete";
 
+/* Claude Code */
+"Claude Code yanıtlarını da oku" = "Also read Claude Code answers";
+"Claude Code…" = "Claude Code…";
+"Claude Code bağlantısı açılamadı" = "Could not open the Claude Code connection";
+"Yeni yanıt bekliyor" = "A new answer is waiting";
+"Bekleyeni oku" = "Read waiting answer";
+"Claude Code ile kullan" = "Use with Claude Code";
+"1. Bu metni ~/.claude/settings.json dosyasına ekle. Tek bir proje için o projedeki .claude/settings.local.json dosyasını kullan. Dosyada “hooks” bölümü varsa “Stop” kısmını onun içine ekle." = "1. Add this text to ~/.claude/settings.json. For a single project, use .claude/settings.local.json in that project. If the file already has a “hooks” section, add the “Stop” part inside it.";
+"Metni kopyala" = "Copy text";
+"Metin kopyalandı" = "Text copied";
+"2. Claude Code bir işi bitirdiğinde son yanıtı okunur. Ara adımlar, alt ajanlar ve hatalar okunmaz." = "2. When Claude Code finishes a turn, its final answer is read. Intermediate steps, subagents and errors are not.";
+"3. Başka bir yanıt okunuyorsa yeni yanıt bekler. “Bekleyeni oku” ile dinlersin." = "3. If another answer is being read, the new one waits. Hear it with “Read waiting answer”.";
+"SenseDive kapalıyken veya ekran kilitliyken yanıt alınmaz. Uygulamayı taşırsan metni yeniden kopyala." = "Nothing is received while SenseDive is closed or the screen is locked. If you move the app, copy the text again.";
+
 /* Setup */
 "Kurulum" = "Setup";
 "Skydive ile kullan" = "Use with Skydive";

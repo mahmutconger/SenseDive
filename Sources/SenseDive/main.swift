@@ -22,6 +22,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Only registered while an answer is read, so other apps keep these keys otherwise.
     private var skipKeys: [HotKey] = []
     private var skipWatch: AnyCancellable?
+    private var inbox: LocalInbox?
+    /// Why nobody can listen now. Agents go on working then, but nothing may be read aloud.
+    private var away: Set<String> = []
     /// The panel was open when the whole app was hidden, so it returns with the app.
     private var panelHiddenWithApp = false
     private var outputAddress = AudioObjectPropertyAddress(
@@ -72,6 +75,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(self, selector:#selector(appHidden),name:NSApplication.didHideNotification,object:nil)
         NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
+        watchPresence()
+        model.claudeCodeChanged = { [weak self] in self?.updateInbox() }
+        updateInbox()
         // A voice downloaded in System Settings appears without a restart.
         NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
             Task { @MainActor in self?.m.refreshVoices() }
@@ -107,6 +113,48 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m?.refreshLoginItem()
     }
 
+    /// Accepts answers only while the screen is on, unlocked and shows this account.
+    private func watchPresence() {
+        let screen = CGSessionCopyCurrentDictionary() as? [String: Any]
+        if screen?["CGSSessionScreenIsLocked"] as? Bool == true { away.insert("lock") }
+        let workspace = NSWorkspace.shared.notificationCenter, system = DistributedNotificationCenter.default()
+        let changes: [(NotificationCenter, Notification.Name, String, Bool)] = [
+            (system, Notification.Name("com.apple.screenIsLocked"), "lock", true),
+            (system, Notification.Name("com.apple.screenIsUnlocked"), "lock", false),
+            (workspace, NSWorkspace.screensDidSleepNotification, "display", true),
+            (workspace, NSWorkspace.screensDidWakeNotification, "display", false),
+            (workspace, NSWorkspace.sessionDidResignActiveNotification, "account", true),
+            (workspace, NSWorkspace.sessionDidBecomeActiveNotification, "account", false)]
+        for (center, name, reason, leaves) in changes {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    if leaves { self.away.insert(reason) } else { self.away.remove(reason) }
+                    self.updateInbox()
+                }
+            }
+        }
+    }
+    private func updateInbox() {
+        guard m.readsClaudeCode, away.isEmpty else {
+            inbox?.close()
+            inbox = nil
+            return
+        }
+        guard inbox == nil else { return }
+        inbox = LocalInbox(path: ClaudeCodeAnswer.inboxPath) { [weak self] message in
+            guard let answer = try? JSONDecoder().decode(ClaudeCodeAnswer.self, from: message) else { return }
+            Task { @MainActor in
+                // The screen may have been locked since the answer was sent.
+                guard let self, self.inbox != nil else { return }
+                self.m.submit(answer.text, from: .claudeCode(session: answer.session))
+            }
+        }
+        guard inbox == nil else { return }
+        m.problem = true
+        m.notice = String(localized: "Claude Code bağlantısı açılamadı")
+    }
+
     @objc private func updateSky() {
         let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier:"com.openai.sky.dive")
                        .filter { !$0.isTerminated }.map(\.processIdentifier))
@@ -115,8 +163,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         running = pids
         m.running = !pids.isEmpty
         if !old.isEmpty, old.isDisjoint(with:pids) {
-            m.clear()
-            if m.autoShow { hide() }
+            m.skydiveClosed()
+            if m.autoShow { closePanel() }
         }
         if !pids.isEmpty, old.isDisjoint(with:pids), m.autoShow { present() }
     }
@@ -166,6 +214,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     private func hide() {
         m.stop()
+        closePanel()
+    }
+    private func closePanel() {
         receiver.hide()
         m.panelOpen = false
         panelHiddenWithApp = false
@@ -187,6 +238,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if hotKey?.register() != true { m.shortcut = false }
     }
     @objc func clear() { m.clear() }
+    @objc func toggleClaudeCode() { m.readsClaudeCode.toggle() }
     @objc func showSettings() {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps:true)
@@ -202,6 +254,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationWillTerminate(_ notification:Notification) {
         poll?.invalidate()
+        inbox?.close()
         m?.clear()
         if let outputWatch {
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, outputWatch)
@@ -222,6 +275,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         action(String(localized: "Sesi durdur"),#selector(stop))
         action(String(localized: "Yanıtları temizle"),#selector(clear))
+        action(String(localized: "Claude Code yanıtlarını da oku"),#selector(toggleClaudeCode))
+        menu.items.last?.state = m.readsClaudeCode ? .on : .off
         menu.addItem(.separator())
         menu.addItem(withTitle:String(localized: "SenseDive’dan çık"), action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
     }
@@ -290,6 +345,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard m.speaking, m.session.count == 1 else { print(m.status); exit(3) }
         DispatchQueue.global().asyncAfter(deadline:.now() + 20) { exit(4) }
     }
+}
+// Claude Code runs this for each finished turn. It must be quick, silent and never fail,
+// because an error could keep the turn going.
+if CommandLine.arguments.contains(ClaudeCodeAnswer.argument) {
+    if let input = try? FileHandle.standardInput.readToEnd(), let answer = ClaudeCodeAnswer(hookInput: input),
+       let message = try? JSONEncoder().encode(answer) {
+        LocalInbox.send(message, to: ClaudeCodeAnswer.inboxPath)
+    }
+    exit(0)
 }
 let app = NSApplication.shared
 let delegate = App()
