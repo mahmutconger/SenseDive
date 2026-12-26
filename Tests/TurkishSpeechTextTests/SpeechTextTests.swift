@@ -22,4 +22,5 @@ private struct Sentence: Decodable, Sendable {
     #expect(parts.joined() == text)
     #expect(parts == ["Birinci cümle. ", "19. yüzyılda başladı! ", "A. Kemal sordu mu? ", "Evet."])
     #expect(SpeechText.sentences("Noktasız metin") == ["Noktasız metin"])
+    #expect(SpeechText.sentences("Sayı: 5\nsonraki satır. Son.") == ["Sayı: 5\n", "sonraki satır. ", "Son."])
 }

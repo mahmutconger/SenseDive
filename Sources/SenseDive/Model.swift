@@ -232,7 +232,17 @@ final class Model: ObservableObject {
     private func finishNotice() {
         problem = unreadRest || session.mayBeCut
         notice = unreadRest ? String(localized: "Devamı için Tekrar oku’ya bas") :
-            session.mayBeCut ? String(localized: "Yanıt eksik olabilir") : String(localized: "Okuma tamamlandı")
+            session.mayBeCut ? String(localized: "Yanıt eksik olabilir") : leftOutNotice ?? String(localized: "Okuma tamamlandı")
+    }
+    /// Says what was not read of the answer. A voice sample is not part of it.
+    private var leftOutNotice: String? {
+        guard part?.offset != nil, let last = session.last else { return nil }
+        return switch (last.leavesOutCode, last.leavesOutAddress) {
+        case (true, true): String(localized: "Okundu, kod ve bağlantı hariç")
+        case (true, false): String(localized: "Okundu, kod hariç")
+        case (false, true): String(localized: "Okundu, bağlantı hariç")
+        case (false, false): nil
+        }
     }
     private func shownNotice() {
         problem = session.mayBeCut
@@ -366,7 +376,8 @@ final class Model: ObservableObject {
     func title(_ answer: Answer) -> String {
         let time = answer.date.formatted(date: .omitted, time: .standard)
         guard mode.showsBody else { return time }
-        let text = answer.reply.narration.isEmpty ? answer.reply.original : answer.reply.narration
+        let text = (answer.reply.narration.isEmpty ? answer.reply.original : answer.reply.narration)
+            .replacingOccurrences(of: "\n", with: " ")
         return time + " · " + (text.count > 45 ? text.prefix(45) + "…" : text)
     }
     /// Pauses, goes on, or reads the last answer again when nothing is being read.

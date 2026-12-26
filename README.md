@@ -17,7 +17,8 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Three reply modes:** text only, voice only, or both
 - **Hands-free:** the agent delivers the answer, so you never select, copy or paste it
 - **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
-- **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio
+- **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio. The status line says when code or a link was not read
+- **Tables:** each row of a Markdown table is read with its column names, for example "Şehir: İzmir, Nüfus: 4,5 milyon"
 - **Turkish reading rules:** dates, times, lira amounts, percentages, units and common abbreviations are spoken as words. The text on screen stays the same
 - **Six reading languages:** Turkish, English, German, French, Spanish and Italian, each with a voice you choose. A longer answer that is clearly in one of them is read with that voice. Short or unclear answers are read in the main language, which is Turkish until you change it. Other languages use the system voice. The language is recognized on your Mac
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
