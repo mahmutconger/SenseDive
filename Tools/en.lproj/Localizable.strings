@@ -32,6 +32,7 @@
 "Okuma süresi aşıldı" = "Reading took too long";
 "Türkçe ses yükleyin" = "Install a Turkish voice";
 "Durduruldu" = "Stopped";
+"Oturum açılışı ayarı değiştirilemedi" = "Could not change the login setting";
 "Bu açılışta henüz yanıt gelmedi" = "No answers since launch";
 "Bu açılışta %lld yanıt geldi · %lld okundu · %lld reddedildi" = "Since launch: %lld received · %lld read · %lld refused";
 
@@ -75,6 +76,8 @@
 "Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
 "Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku" = "⌃⇧Space in any app: pause, resume, read again";
+"Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
+"Sistem Ayarları’nda onayla" = "Approve in System Settings";
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";
 "Ses hoparlörden çıkıyor. Skydive’ın mikrofonu açıksa kulaklık tak." = "Sound goes to speakers. Use headphones if Skydive’s microphone is on.";
 "Mac’te seslendirilir. Mikrofon açıksa kulaklık kullan." = "Spoken on this Mac. Use headphones if a microphone is on.";

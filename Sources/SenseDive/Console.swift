@@ -62,6 +62,13 @@ struct Console: View {
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
                 Toggle("Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
+                HStack {
+                    Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
+                    Spacer()
+                    if m.loginItem == .needsApproval {
+                        Button("Sistem Ayarları’nda onayla",action:LoginItem.openSystemSettings).controlSize(.small)
+                    }
+                }
                 outputNote.font(.callout)
             }.padding(.horizontal,22).padding(.vertical,18)
         }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))

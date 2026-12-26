@@ -34,6 +34,7 @@ final class Model: ObservableObject {
             shortcutChanged()
         }
     }
+    @Published private(set) var loginItem = LoginItem.State.off
     @Published var voices: [AVSpeechSynthesisVoice] = []
     private let store: UserDefaults?
     private let speaker: Playback
@@ -256,6 +257,18 @@ final class Model: ObservableObject {
         guard audible else { return stop() }
         if speaker.paused { speaker.resume() } else { speaker.pause() }
         paused = speaker.paused
+    }
+    func refreshLoginItem() {
+        let state = LoginItem.state
+        if loginItem != state { loginItem = state }
+    }
+    func openAtLogin(_ on: Bool) {
+        // The system also reports an error when it only waits for approval, so its state decides.
+        try? LoginItem.set(on)
+        refreshLoginItem()
+        guard (loginItem != .off) != on else { return }
+        problem = true
+        notice = String(localized: "Oturum açılışı ayarı değiştirilemedi")
     }
     /// Two voices can share a name, so the better ones are marked.
     func label(_ voice: AVSpeechSynthesisVoice) -> String {
