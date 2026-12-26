@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- The sentence being read is marked in the settings window, which scrolls along. The panel shows that sentence instead of the beginning of the answer.
 - Skip to the previous or next sentence, from the panel, the menu bar or with Control-Shift-Command and an arrow key. These keys are only taken while an answer is read.
 - Your own pronunciations for names and foreign words. Only the spoken copy changes.
 - SenseDive can open when you log in. It then waits in the menu bar until Skydive opens. The setting is off by default.

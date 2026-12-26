@@ -36,22 +36,23 @@ final class Playback {
     private var startLimit: Task<Void, Never>?
     private var awake: (any NSObjectProtocol)?
     private var length = 0
-    private var sentences: [String] = []
+    private var sentences: [SpokenSentence] = []
     private var position = ReadingPosition(count: 0)
     private var voice: AVSpeechSynthesisVoice?
     private var speed = 1.0
     private(set) var paused = false
     private let meter: Meter?
-    var began: (() -> Void)?
+    /// Gets the place of the sentence in the text that was given to `start`.
+    var began: ((Range<Int>?) -> Void)?
     var completed: ((PlaybackEnd) -> Void)?
 
     init(meter: Meter? = nil) { self.meter = meter }
 
     func start(_ text: String, voice: AVSpeechSynthesisVoice, speed: Double, pronunciations: [Pronunciation]) {
         stop()
-        let spoken = SpeechText.spoken(text, pronunciations: pronunciations)
+        sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations)
         // The offline check renders one utterance.
-        sentences = meter == nil ? SpeechText.sentences(spoken) : [spoken]
+        if meter != nil { sentences = [SpokenSentence(text: sentences.map(\.text).joined(), source: nil)] }
         position = ReadingPosition(count: sentences.count)
         self.voice = voice
         self.speed = speed
@@ -65,7 +66,7 @@ final class Playback {
         let synth = AVSpeechSynthesizer()
         let rest = sentences[first...]
         let utterances = rest.map { sentence in
-            let u = AVSpeechUtterance(string: sentence)
+            let u = AVSpeechUtterance(string: sentence.text)
             u.voice = voice
             u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
             return u
@@ -81,7 +82,7 @@ final class Playback {
         engine = synth
         events = observer
         synth.delegate = observer
-        length = rest.reduce(0) { $0 + $1.count }
+        length = rest.reduce(0) { $0 + $1.text.count }
         limitTime(id)
         // Offline rendering may not report a start, so only real playback has this limit.
         if meter == nil {
@@ -148,7 +149,7 @@ final class Playback {
         position.move(to: index)
         startLimit?.cancel()
         startLimit = nil
-        began?()
+        began?(sentences[index].source)
     }
     private func finish(_ id: UUID, _ end: PlaybackEnd) {
         guard gate.finish(id) else { return }

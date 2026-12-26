@@ -163,7 +163,7 @@ struct ReceiverView: View {
             .background(.background, in: RoundedRectangle(cornerRadius: 9))
             .overlay(RoundedRectangle(cornerRadius: 9)
                 .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
-            if let body = model.session.visibleText {
+            if let body = model.panelText {
                 Button(action: model.settings) {
                     Text(model.showsPrevious ? String(localized: "Önceki: \(body)") : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)

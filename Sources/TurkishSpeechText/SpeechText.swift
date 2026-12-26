@@ -6,7 +6,23 @@ import Foundation
 public enum SpeechText {
     /// Your own pronunciations come first, so they win over the rules.
     public static func spoken(_ text: String, pronunciations: [Pronunciation] = []) -> String {
-        rules.reduce(Pronunciation.apply(pronunciations, to: text)) { $1.apply(to: $0) }
+        rewrite(text, pronunciations).text
+    }
+    /// The spoken form of each sentence, with its place in the given text.
+    public static func spokenSentences(_ text: String, pronunciations: [Pronunciation] = []) -> [SpokenSentence] {
+        let spoken = rewrite(text, pronunciations)
+        var offset = 0
+        return sentences(spoken.text).map { sentence in
+            let range = offset..<(offset + sentence.utf16.count)
+            offset = range.upperBound
+            return SpokenSentence(text: sentence, source: spoken.source(of: range))
+        }
+    }
+    private static func rewrite(_ text: String, _ pronunciations: [Pronunciation]) -> TrackedText {
+        var result = TrackedText(text)
+        Pronunciation.apply(pronunciations, to: &result)
+        for rule in rules { result.replace(rule.pattern, with: rule.replacement) }
+        return result
     }
 
     /// Splits at sentence ends. Joined, the parts give the same text.
@@ -30,23 +46,6 @@ public enum SpeechText {
         let pattern: String
         /// Gets the match and its groups. Returns nil to leave the text as it is.
         let replacement: @Sendable ([String]) -> String?
-
-        func apply(to text: String) -> String { SpeechText.replace(pattern, in: text, with: replacement) }
-    }
-    static func replace(_ pattern: String, in text: String, with replacement: ([String]) -> String?) -> String {
-        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
-        var result = ""
-        var end = text.startIndex
-        for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-            guard let range = Range(match.range, in: text) else { continue }
-            let groups = (0..<match.numberOfRanges).map { index in
-                Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
-            }
-            result += text[end..<range.lowerBound]
-            result += replacement(groups) ?? groups[0]
-            end = range.upperBound
-        }
-        return result + text[end...]
     }
 
     private static let months = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
@@ -99,4 +98,14 @@ public enum SpeechText {
         Rule(pattern: #"\s&\s"#) { _ in " ve " },
         Rule(pattern: #"≈\s?(?=\d)"#) { _ in "yaklaşık " }
     ] + short(#"(?<!\p{L})vb"#, "ve benzeri") + short(#"(?<!\p{L})vs"#, "vesaire") + short(#"(?<=\d\.)\s?yy"#, " yüzyıl")
+}
+
+public struct SpokenSentence: Sendable, Equatable {
+    public let text: String
+    /// UTF-16 offsets in the text that was given. Nil if the sentence has no visible text.
+    public let source: Range<Int>?
+    public init(text: String, source: Range<Int>?) {
+        self.text = text
+        self.source = source
+    }
 }

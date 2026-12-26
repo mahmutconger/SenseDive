@@ -1,0 +1,43 @@
+import AppKit
+import SwiftUI
+
+/// The last answer in the settings window. Marks the sentence being read and keeps it in view.
+struct AnswerText: NSViewRepresentable {
+    let text: String
+    let sentence: Range<Int>?
+
+    @MainActor final class Coordinator { var shown: Range<Int>? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        scroll.drawsBackground = false
+        if let view = scroll.documentView as? NSTextView {
+            view.isEditable = false
+            view.isSelectable = true
+            view.isRichText = false
+            view.drawsBackground = false
+            view.textContainerInset = .zero
+            view.textContainer?.lineFragmentPadding = 0
+            // Must differ from the "Yanıt" field that Skydive looks for.
+            view.setAccessibilityLabel(String(localized: "Son yanıt"))
+        }
+        return scroll
+    }
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        guard let view = scroll.documentView as? NSTextView, let storage = view.textStorage else { return }
+        let changed = view.string != text
+        guard changed || context.coordinator.shown != sentence else { return }
+        context.coordinator.shown = sentence
+        if changed {
+            let style = NSMutableParagraphStyle()
+            style.lineSpacing = 3
+            storage.setAttributedString(NSAttributedString(string: text, attributes: [
+                .font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]))
+        }
+        storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+        guard let sentence, sentence.upperBound <= storage.length else { return }
+        storage.addAttribute(.backgroundColor, value: NSColor(Palette.green).withAlphaComponent(0.22), range: NSRange(sentence))
+        view.scrollRangeToVisible(NSRange(sentence))
+    }
+}

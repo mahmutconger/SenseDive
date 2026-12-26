@@ -10,7 +10,7 @@ let package = Package(
         .library(name: "TurkishSpeechText", targets: ["TurkishSpeechText"])
     ],
     targets: [
-        .target(name: "SenseDiveCore"),
+        .target(name: "SenseDiveCore", dependencies: ["TurkishSpeechText"]),
         .target(name: "TurkishSpeechText"),
         .executableTarget(name: "SenseDive", dependencies: ["SenseDiveCore", "TurkishSpeechText"]),
         .testTarget(name: "SenseDiveCoreTests", dependencies: ["SenseDiveCore"]),
