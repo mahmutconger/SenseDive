@@ -9,6 +9,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 - The answer field has a green outline while it receives typing.
 - SenseDive returns to the app you were using a few seconds after an answer is submitted. It waits longer if a key is pressed, and stays if you click the panel or a draft is in the field.
 - Turkish reading rules for dates, times, lira amounts, large numbers, percentages, negative numbers, units and common abbreviations. The text on screen does not change.
+- The Turkish reading rules are a separate library, `TurkishSpeechText`, with its test sentences in a JSON file.
 - Voices installed while the app runs appear in the list.
 - A brake against echo loops: after three automatic reads within a minute, the next answer is kept but not read. It does not apply to wired headphones.
 - The settings window warns when sound goes to speakers.
