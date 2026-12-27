@@ -21,4 +21,6 @@ public struct ReplySource: Hashable, Sendable {
     private static let claudeCodeName = "Claude Code"
     /// All conversations share it, because the tool is not told which one it is called from.
     public static let claudeDesktop = ReplySource(id: "claude-desktop", sendsWholeAnswers: true, name: "Claude Desktop")
+    /// Answers to questions that the user asked in SenseDive.
+    public static let ask = ReplySource(id: "ask", sendsWholeAnswers: true, name: "Claude")
 }

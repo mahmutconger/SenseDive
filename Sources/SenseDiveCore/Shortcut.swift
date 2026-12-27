@@ -34,7 +34,7 @@ public struct Shortcut: Codable, Hashable, Sendable {
 }
 
 public enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
-    case pause, previous, next
+    case pause, previous, next, ask
     public var id: Self { self }
 
     public var standard: Shortcut {
@@ -43,6 +43,7 @@ public enum ShortcutAction: String, CaseIterable, Identifiable, Sendable {
         case .pause: Shortcut(code: Shortcut.space, modifiers: Shortcut.control | Shortcut.shift, key: "")
         case .previous: Shortcut(code: 123, modifiers: Shortcut.control | Shortcut.shift | Shortcut.command, key: "")
         case .next: Shortcut(code: 124, modifiers: Shortcut.control | Shortcut.shift | Shortcut.command, key: "")
+        case .ask: Shortcut(code: 36, modifiers: Shortcut.control | Shortcut.shift, key: "")
         }
     }
 }

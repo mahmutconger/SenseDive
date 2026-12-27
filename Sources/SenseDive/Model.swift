@@ -77,7 +77,25 @@ final class Model: ObservableObject {
             if usesSkydive != oldValue { autoShow = usesSkydive }
         }
     }
-    var hasSource: Bool { usesSkydive || readsClaudeCode || readsClaudeDesktop }
+    /// Questions to the Claude API with a panel of their own. Off until the user sets it up, because they cost money.
+    @Published var usesAskPanel: Bool {
+        didSet {
+            store?.set(usesAskPanel, forKey: "askPanel")
+            if !usesAskPanel { assistant.forget() }
+            shortcutChanged()
+        }
+    }
+    let assistant: Assistant
+    /// The answer to the newest question. Nil until its first sentence is there.
+    @Published private var askedID: Int?
+    var askedAnswer: Answer? { (session.answers + session.waiting).first { $0.id == askedID } }
+    private var askedAt = ContinuousClock.now
+    var hasSource: Bool { usesSkydive || readsClaudeCode || readsClaudeDesktop || usesAskPanel }
+    @Published var showsSetup = false
+    func openSetup() {
+        showsSetup = true
+        settings()
+    }
     /// The setup opens by itself once. Someone who already chose a mode or a voice does not need it.
     @Published private(set) var needsSetup: Bool
     func setupClosed() {
@@ -158,6 +176,8 @@ final class Model: ObservableObject {
     @Published private(set) var typingTimes = ResponseTimes()
     /// From Return in the panel to the moment when the system reports that speech began.
     @Published private(set) var speechTimes = ResponseTimes()
+    /// From a question in its panel to the moment when the system reports that speech began.
+    @Published private(set) var askTimes = ResponseTimes()
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
     var togglePanel: () -> Void = {}
@@ -205,6 +225,8 @@ final class Model: ObservableObject {
         needsSetup = prefs.map { prefs in ["setupSeen", "mode", "voice", "voices"].allSatisfy { prefs.object(forKey: $0) == nil } } ?? false
         readsClaudeCode = prefs?.bool(forKey: "claudeCode") ?? false
         readsClaudeDesktop = prefs?.bool(forKey: "claudeDesktop") ?? false
+        usesAskPanel = prefs?.bool(forKey: "askPanel") ?? false
+        assistant = Assistant(store: prefs)
         // The offline check always reads Turkish.
         readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
@@ -216,6 +238,9 @@ final class Model: ObservableObject {
             self?.mark(place)
         }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
+        assistant.asked = { [weak self] in self?.questionAsked() }
+        assistant.show = { [weak self] in self?.receiveAsked($0) ?? false }
+        assistant.ended = { [weak self] in self?.questionEnded() }
         voices = Self.installedVoices()
         if let until = prefs?.object(forKey: "mutedUntil") as? Date { start(Mute(until: until)) }
     }
@@ -244,7 +269,8 @@ final class Model: ObservableObject {
     private func measure() {
         guard let submittedAt else { return }
         self.submittedAt = nil
-        speechTimes.add(submittedAt.duration(to: .now))
+        let time = submittedAt.duration(to: .now)
+        if readingID == askedID { askTimes.add(time) } else { speechTimes.add(time) }
     }
 
     /// Stops the current answer too. New ones are kept, and are not read later by themselves.
@@ -377,6 +403,8 @@ final class Model: ObservableObject {
                 return extend(text, from: source)
             }
         }
+        // The user waits for the answer to a question, so others come after it.
+        if source.sendsWholeAnswers, source != .ask, assistant.isAnswering, askedID == nil { return hold(text, from: source) }
         // A newer turn of the same session replaces the older one. Texts from Claude Desktop may belong to different chats.
         if source.sendsWholeAnswers, readsAnswer, session.current?.source != source || source == .claudeDesktop { return hold(text, from: source) }
         do {
@@ -387,7 +415,8 @@ final class Model: ObservableObject {
             if let spoken {
                 guard mute?.isActive() != true else { return _ = deliveries.close(.muted) }
                 // Headphones cannot feed an answer back into the microphone.
-                guard output == .headphones || brake.allows() else {
+                // An echo cannot reach the question panel, because it only takes typing.
+                guard output == .headphones || source == .ask || brake.allows() else {
                     deliveries.close(.skipped(.tooOften))
                     problem = true
                     notice = String(localized: "Çok sık yanıt, Tekrar oku’ya bas")
@@ -410,6 +439,43 @@ final class Model: ObservableObject {
             refuse(error, text, from: source)
             showsPrevious = session.last != nil
         }
+    }
+    private func questionAsked() {
+        stop()
+        resetNotices()
+        askedID = nil
+        askedAt = .now
+    }
+    /// Takes the answer so far and reads what is new. Returns false if it was refused.
+    private func receiveAsked(_ text: String) -> Bool {
+        guard let id = askedID else {
+            let before = session.newestID
+            submit(text, from: .ask)
+            guard session.newestID != before else { return false }
+            askedID = session.newestID
+            if speaking, readingID == askedID { submittedAt = askedAt }
+            return true
+        }
+        do {
+            guard let fresh = try session.grow(id, to: text) else { return true }
+            let next = Part(text: fresh, offset: session.last?.offset(ofEnding: fresh))
+            if readsAnswer, readingID == id {
+                pending.append(next)
+            } else if !staysSilent {
+                deliveries.resume()
+                play(next, delivered: true)
+            }
+        } catch ReplyIssue.long {
+            unreadRest = true
+            if !speaking { finishNotice() }
+        } catch {
+            refuse(error, text, from: .ask)
+            return false
+        }
+        return true
+    }
+    private func questionEnded() {
+        if !speaking, !session.waiting.isEmpty { notice = String(localized: "Yeni yanıt bekliyor") }
     }
     /// An answer is being read, not a voice sample.
     private var readsAnswer: Bool { speaking && part?.offset != nil }
@@ -729,6 +795,8 @@ final class Model: ObservableObject {
         eraseDraft()
     }
     func clear() {
+        assistant.forget()
+        askedID = nil
         stop()
         resetNotices()
         flow.reset()
