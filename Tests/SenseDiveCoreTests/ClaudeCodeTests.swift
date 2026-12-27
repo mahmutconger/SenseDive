@@ -24,13 +24,6 @@ private func hook(_ changes: [String: Any] = [:]) throws -> ClaudeCodeAnswer? {
     #expect(try hook(["last_assistant_message": NSNull()]) == nil)
     #expect(ClaudeCodeAnswer(hookInput: Data("bozuk".utf8)) == nil)
 }
-@Test func settingsKeepUnusualPaths() throws {
-    let text = ClaudeCodeAnswer.settings(executable: "/Volumes/Ali'nin Diski/SenseDive")
-    let root = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: [String: [[String: [[String: Any]]]]]])
-    let entry = try #require(root["hooks"]?["Stop"]?.first?["hooks"]?.first)
-    #expect(entry["type"] as? String == "command")
-    #expect(entry["command"] as? String == #"'/Volumes/Ali'\''nin Diski/SenseDive' --claude-code-hook"#)
-}
 
 private let first = ReplySource.claudeCode(session: "1"), second = ReplySource.claudeCode(session: "2")
 

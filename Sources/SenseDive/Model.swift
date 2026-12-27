@@ -70,6 +70,20 @@ final class Model: ObservableObject {
             shortcutChanged()
         }
     }
+    /// Skydive needs no switch of its own, because it types into the panel. This also decides whether the panel opens for it.
+    @Published var usesSkydive: Bool {
+        didSet {
+            store?.set(usesSkydive, forKey: "skydive")
+            if usesSkydive != oldValue { autoShow = usesSkydive }
+        }
+    }
+    var hasSource: Bool { usesSkydive || readsClaudeCode || readsClaudeDesktop }
+    /// The setup opens by itself once. Someone who already chose a mode or a voice does not need it.
+    @Published private(set) var needsSetup: Bool
+    func setupClosed() {
+        needsSetup = false
+        store?.set(true, forKey: "setupSeen")
+    }
     /// Waits for new keys for this action. All shortcuts are off meanwhile, so their keys can be chosen too.
     @Published var recording: ShortcutAction? { didSet { shortcutChanged() } }
     @Published var shortcutRefusal: String?
@@ -142,7 +156,7 @@ final class Model: ObservableObject {
     private var submittedAt: ContinuousClock.Instant?
     /// From the first character in the panel to Return.
     @Published private(set) var typingTimes = ResponseTimes()
-    /// From Return to the moment when the system reports that speech began.
+    /// From Return in the panel to the moment when the system reports that speech began.
     @Published private(set) var speechTimes = ResponseTimes()
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
@@ -187,6 +201,8 @@ final class Model: ObservableObject {
         ownShortcuts = prefs?.data(forKey: "shortcuts").flatMap { try? JSONDecoder().decode([String: Shortcut].self, from: $0) } ?? [:]
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
+        usesSkydive = prefs?.object(forKey: "skydive") as? Bool ?? true
+        needsSetup = prefs.map { prefs in ["setupSeen", "mode", "voice", "voices"].allSatisfy { prefs.object(forKey: $0) == nil } } ?? false
         readsClaudeCode = prefs?.bool(forKey: "claudeCode") ?? false
         readsClaudeDesktop = prefs?.bool(forKey: "claudeDesktop") ?? false
         // The offline check always reads Turkish.
@@ -256,13 +272,13 @@ final class Model: ObservableObject {
         Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(.current))
     }
 
-    /// Runs the hook's own command with a made-up answer. Only the entry in Claude Code's settings stays untested.
+    /// Runs the plugin's own command with a made-up answer. Only whether Claude Code has the plugin stays untested.
     func tryClaudeCode() {
         let id = UUID().uuidString
         (trial, trialID) = (.running, id)
         let hook = Process(), input = Pipe()
         hook.executableURL = URL(filePath: "/bin/sh")
-        hook.arguments = ["-c", ClaudeCodeAnswer.command(executable: Bundle.main.executablePath ?? "")]
+        hook.arguments = ["-c", Connector.hookCommand]
         hook.standardInput = input
         hook.standardOutput = FileHandle.nullDevice
         hook.standardError = FileHandle.nullDevice
@@ -378,7 +394,7 @@ final class Model: ObservableObject {
                     return
                 }
                 play(Part(text: spoken, offset: 0), delivered: true)
-                if speaking { submittedAt = arrived }
+                if speaking, source == .panel { submittedAt = arrived }
             } else {
                 deliveries.close(.shown)
                 shownNotice()

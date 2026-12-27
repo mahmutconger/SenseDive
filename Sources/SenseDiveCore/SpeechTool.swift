@@ -34,12 +34,6 @@ public struct SpeechTool {
     public static var inboxPath: String {
         URL.applicationSupportDirectory.appending(path: "SenseDive/claude-desktop.sock").path(percentEncoded: false)
     }
-    /// The settings that a user adds to Claude Desktop. The app never edits them itself.
-    public static func settings(executable: String) -> String {
-        let settings = ["mcpServers": ["sensedive": ["command": executable, "args": [argument]] as [String: Any]]]
-        let data = try? JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        return data.map { String(decoding: $0, as: UTF8.self) } ?? ""
-    }
 
     private struct Failure: Error {
         let code: Int

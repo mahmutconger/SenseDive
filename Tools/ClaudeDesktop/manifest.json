@@ -1,0 +1,20 @@
+{
+  "manifest_version": "0.3",
+  "name": "sensedive",
+  "display_name": "SenseDive",
+  "version": "VERSION",
+  "description": "Reads an answer aloud on this Mac when you ask for it.",
+  "long_description": "Sends the text you want to hear to the SenseDive app on this Mac. SenseDive must be installed and open. The extension reads no chats and opens no files or network connections.",
+  "author": { "name": "SenseDive" },
+  "repository": { "type": "git", "url": "https://github.com/mahmutconger/SenseDive" },
+  "documentation": "https://github.com/mahmutconger/SenseDive#connect-claude-desktop",
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/run.sh",
+    "mcp_config": { "command": "/bin/sh", "args": ["${__dirname}/server/run.sh"] }
+  },
+  "tools": [{ "name": "speak_response", "description": "Reads a text aloud with SenseDive." }],
+  "compatibility": { "platforms": ["darwin"] }
+}

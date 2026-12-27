@@ -95,12 +95,6 @@ private func call(_ text: Any) -> [String: Any] { ["name": SpeechTool.name, "arg
     #expect(try result(ask(&server, "tools/call", call("Sonra."), at: start + .seconds(60)))["isError"] as? Bool == false)
     #expect(box.texts.count == SpeechTool.callsPerMinute + 1 && box.texts.last == "Sonra.")
 }
-@Test func toolSettingsKeepThePath() throws {
-    let text = SpeechTool.settings(executable: "/Volumes/Ali'nin Diski/SenseDive")
-    let root = try #require(try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: [String: [String: Any]]])
-    let entry = try #require(root["mcpServers"]?["sensedive"])
-    #expect(entry["command"] as? String == "/Volumes/Ali'nin Diski/SenseDive" && entry["args"] as? [String] == ["--mcp"])
-}
 @Test func sourcesHaveNames() {
     #expect(ReplySource.panel.name == nil && ReplySource.claudeCode(session: "1").isClaudeCode)
     #expect(ReplySource.claudeDesktop.name == "Claude Desktop" && !ReplySource.claudeDesktop.isClaudeCode)

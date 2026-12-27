@@ -138,7 +138,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
+    /// The files are only needed by a connection, so nothing is written before one is chosen.
+    private func updateConnector() {
+        guard m.readsClaudeCode || m.readsClaudeDesktop, let app = Bundle.main.executablePath else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        do { try Connector.install(executable: app, version: version) } catch {
+            m.problem = true
+            m.notice = String(localized: "Bağlantı dosyaları yazılamadı")
+        }
+    }
     private func updateInboxes() {
+        updateConnector()
         listen(at: ClaudeCodeAnswer.inboxPath, on: m.readsClaudeCode,
                failure: String(localized: "Claude Code bağlantısı açılamadı")) { (m, answer: ClaudeCodeAnswer) in m.receive(answer) }
         listen(at: SpeechTool.inboxPath, on: m.readsClaudeDesktop,

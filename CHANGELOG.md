@@ -6,20 +6,21 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
-- Claude Desktop can send an answer to be read, through a local MCP tool. This is off by default and needs a one-time setup.
+- A guided setup in four steps: choose what you want to hear, connect it, choose a voice and try it. It opens at the first launch.
+- Claude Desktop can send an answer to be read, through a local MCP tool. This is off by default. The setup adds it to Claude as an extension.
 - Volume for the voice, relative to the volume of your Mac.
 - Choose your own keys for pausing and for skipping sentences.
 - The panel opens where you left it. If that display is gone, it opens at its usual place.
 - Larger or smaller text for the answer, in the settings window and in the panel.
-- The setup window shows how long the answer took to be typed, and how long it took from Return to the start of speech.
+- The setup shows how long the answer took to be typed, and how long it took from Return to the start of speech.
 - More Turkish reading rules: dollars, euros and pounds, amounts such as "5 milyon TL", file sizes and speeds, minutes and seconds, Roman numerals as in "XIX. yüzyıl", and ranges as in "2019-2023 arasında".
 - Claude Code answers can have their own voice for each language. By default they use the same one.
 - A stopped answer can go on from the sentence where it stopped, also after the audio device changed. "Read again" still starts from the beginning.
 - Read from any sentence by right-clicking it in the settings window.
 - File paths are read as the file name only, without folders and line numbers.
 - Mute automatic reading for 30 minutes, one hour or two hours. It also stays on after a restart of the app.
-- The setup windows show whether answers arrive, and the Claude Code window can check SenseDive's side of the connection.
-- Final answers of Claude Code can be read too, through its Stop hook. This is off by default and needs a one-time setup. Such an answer waits if another one is being read.
+- The last step of the setup shows whether answers arrive, and can check SenseDive's side of the Claude Code connection.
+- Final answers of Claude Code can be read too, through a plugin with a Stop hook. This is off by default and needs one command. Such an answer waits if another one is being read.
 - Headings and list items are read line by line instead of running into each other.
 - Markdown tables are read row by row, with the column name before each value. This also works when the whole table arrives on one line or each row is submitted on its own.
 - The status line says when code or a bare link was left out of the reading.
