@@ -80,8 +80,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.claudeDesktopChanged = { [weak self] in self?.updateInboxes() }
         updateInboxes()
         // A voice downloaded in System Settings appears without a restart.
-        NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
-            Task { @MainActor in self?.m.refreshVoices() }
+        // macOS posts this while it still holds the voice list. With a queue it would wait for the main
+        // thread, and the main thread may be waiting for that list.
+        NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:nil) { [weak self] _ in
+            Task { @MainActor in self?.m.voicesChanged() }
         }
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             Task { @MainActor in self?.m.outputChanged() }

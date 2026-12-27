@@ -16,7 +16,8 @@ public struct AnswerFlow: Sendable {
         guard !source.sendsWholeAnswers, let lastSubmission, lastSource == source else { return false }
         return lastSubmission.duration(to: start) < Self.window
     }
-    public mutating func submitted(refused: Bool = false, at time: ContinuousClock.Instant = .now,
+    /// `ends` says that the text carried the end mark. Nothing more belongs to a refused answer then.
+    public mutating func submitted(refused: Bool = false, ends: Bool = false, at time: ContinuousClock.Instant = .now,
                                    from source: ReplySource = .panel) {
         guard !source.sendsWholeAnswers else {
             // A whole answer takes the place of the one before it, so nothing can continue that one.
@@ -24,6 +25,7 @@ public struct AnswerFlow: Sendable {
             if !refused, !self.refused { reset() }
             return
         }
+        guard !(refused && ends) else { return reset() }
         lastSubmission = time
         lastSource = source
         self.refused = refused

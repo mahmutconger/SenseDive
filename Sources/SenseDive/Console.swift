@@ -77,17 +77,17 @@ struct Console: View {
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
                 HStack {
-                    Toggle("Her yerde \(m.shortcut(for:.pause).title): duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
-                        .help("Okuma sürerken \(m.shortcut(for:.previous).title) önceki, \(m.shortcut(for:.next).title) sonraki cümleye geçer.")
+                    Toggle("Her yerde \(m.shortcut(for:.pause).title) ile duraklat",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
+                        .help("Aynı tuş devam ettirir, okuma bitmişse yeniden okur. Okuma sürerken \(m.shortcut(for:.previous).title) önceki, \(m.shortcut(for:.next).title) sonraki cümleye geçer.")
                     Spacer()
                     Button("Kısayollar…",systemImage:"keyboard") { editsShortcuts = true }
                 }
                 .sheet(isPresented:$editsShortcuts) { ShortcutsSheet(m:m) }
                 HStack {
-                    Toggle("Claude Code yanıtlarını da oku",isOn:$m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
+                    Text("Claude yanıtları")
                     Spacer()
-                    Button("Claude Code…") { connectsClaudeCode = true }
-                    Button("Claude Desktop…") { connectsClaudeDesktop = true }
+                    Button { connectsClaudeCode = true } label: { connection("Claude Code…",isOn:m.readsClaudeCode) }
+                    Button { connectsClaudeDesktop = true } label: { connection("Claude Desktop…",isOn:m.readsClaudeDesktop) }
                         .sheet(isPresented:$connectsClaudeDesktop) { ClaudeDesktopSheet(m:m) }
                 }
                 .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet(m:m) }
@@ -119,6 +119,10 @@ struct Console: View {
                 HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
             }.padding(24).frame(width:465)
         }
+    }
+    /// The switch is in the window that the button opens.
+    @ViewBuilder private func connection(_ title: LocalizedStringKey, isOn: Bool) -> some View {
+        if isOn { Label(title,systemImage:"checkmark").accessibilityValue("Açık") } else { Text(title) }
     }
     @ViewBuilder private var outputNote: some View {
         switch m.output {

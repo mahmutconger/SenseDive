@@ -81,8 +81,10 @@
 "Panel gizli" = "Panel hidden";
 "Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
-"Her yerde %@: duraklat, devam et, tekrar oku" = "%@ in any app: pause, resume, read again";
-"Okuma sürerken %@ önceki, %@ sonraki cümleye geçer." = "While reading, %@ goes to the previous sentence and %@ to the next.";
+"Her yerde %@ ile duraklat" = "Pause in any app with %@";
+"Claude yanıtları" = "Claude answers";
+"Açık" = "On";
+"Aynı tuş devam ettirir, okuma bitmişse yeniden okur. Okuma sürerken %@ önceki, %@ sonraki cümleye geçer." = "The same keys resume, or read again after the end. While reading, %@ goes to the previous sentence and %@ to the next.";
 "Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
 "Sistem Ayarları’nda onayla" = "Approve in System Settings";
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";

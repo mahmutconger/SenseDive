@@ -105,6 +105,7 @@ final class Model: ObservableObject {
         didSet { store?.set(mute?.until, forKey: "mutedUntil") }
     }
     private var muteEnd: Task<Void, Never>?
+    private var voiceRefresh: Task<Void, Never>?
     /// Words the user wants to hear differently. Never filled from answers.
     @Published var pronunciations: [Pronunciation] {
         didSet { store?.set(try? JSONEncoder().encode(pronunciations), forKey: "pronunciations") }
@@ -199,7 +200,7 @@ final class Model: ObservableObject {
             self?.mark(place)
         }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
-        refreshVoices()
+        voices = Self.installedVoices()
         if let until = prefs?.object(forKey: "mutedUntil") as? Date { start(Mute(until: until)) }
     }
 
@@ -294,13 +295,25 @@ final class Model: ObservableObject {
         submit(request.text, from: .claudeDesktop)
     }
 
-    func refreshVoices() {
+    /// macOS can report several changes at once. The list is read off the main thread, because reading it can take long.
+    func voicesChanged() {
+        voiceRefresh?.cancel()
+        voiceRefresh = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+            let found = await withCheckedContinuation { done in
+                DispatchQueue.global(qos: .utility).async { done.resume(returning: Self.installedVoices()) }
+            }
+            guard !Task.isCancelled else { return }
+            self?.voices = found
+        }
+    }
+    private nonisolated static func installedVoices() -> [ReadingLanguage: [AVSpeechSynthesisVoice]] {
         var ids = Set<String>()
         let all = AVSpeechSynthesisVoice.speechVoices().filter {
             $0.identifier.hasPrefix("com.apple.") && !$0.identifier.hasPrefix("com.apple.eloquence.") &&
             $0.voiceTraits.isDisjoint(with: [.isPersonalVoice, .isNoveltyVoice]) && ids.insert($0.identifier).inserted
         }.sorted { ($0.language, $0.name) < ($1.language, $1.name) }
-        voices = Dictionary(uniqueKeysWithValues: ReadingLanguage.allCases.map { language in
+        return Dictionary(uniqueKeysWithValues: ReadingLanguage.allCases.map { language in
             var list = all.filter { $0.language.hasPrefix(language.rawValue + "-") }
             // The system's own choice comes first, because it is used until the user picks another.
             if let system = Self.systemVoice(for: language.rawValue),
@@ -340,7 +353,7 @@ final class Model: ObservableObject {
         if source == .panel { lastPanelAnswer = (.now, Reply.hasEndMark(text)) }
         if flow.follows(startedAt: start, from: source) {
             // The rest of a refused answer may hold what the filter caught.
-            guard !flow.refused else { return flow.submitted(refused: true, from: source) }
+            guard !flow.refused else { return flow.submitted(refused: true, ends: Reply.hasEndMark(text), from: source) }
             guard !session.isRepeat(text) else { return flow.submitted(from: source) }
             // An answer that ended with its mark has no further parts.
             // Nor does an older one that is on screen again.
@@ -378,7 +391,7 @@ final class Model: ObservableObject {
             notice = issue == .long ? String(localized: "Uzun yanıt, Tekrar oku’ya bas") : String(localized: "Okunacak düz metin yok")
         } catch {
             // The answer being read is unrelated to a refused one, so it goes on.
-            refuse(error, from: source)
+            refuse(error, text, from: source)
             showsPrevious = session.last != nil
         }
     }
@@ -390,7 +403,7 @@ final class Model: ObservableObject {
             try session.hold(text, from: source)
             deliveries.hold()
         } catch {
-            refuse(error, from: source)
+            refuse(error, text, from: source)
         }
     }
     /// Adds a part that came right after the previous one, as separate paragraphs do.
@@ -413,7 +426,7 @@ final class Model: ObservableObject {
             if !speaking { finishNotice() }
         } catch {
             // The parts before this one stay and keep playing.
-            refuse(error, from: source)
+            refuse(error, text, from: source)
         }
     }
     /// Someone stopped this answer, or it was not read on purpose.
@@ -421,8 +434,8 @@ final class Model: ObservableObject {
         guard !deliveries.isOpen else { return false }
         return [.stopped, .muted, .skipped(.long), .skipped(.tooOften)].contains(deliveries.last)
     }
-    private func refuse(_ error: any Error, from source: ReplySource) {
-        flow.submitted(refused: true, from: source)
+    private func refuse(_ error: any Error, _ text: String, from source: ReplySource) {
+        flow.submitted(refused: true, ends: Reply.hasEndMark(text), from: source)
         let issue = error as? ReplyIssue ?? .empty
         deliveries.reject(issue)
         switch issue {
@@ -541,7 +554,7 @@ final class Model: ObservableObject {
         return voice(in: language).map { ($0, language.rawValue) }
     }
     /// The voice that the system uses for a language, in the user's own region if possible.
-    private static func systemVoice(for code: String) -> AVSpeechSynthesisVoice? {
+    private nonisolated static func systemVoice(for code: String) -> AVSpeechSynthesisVoice? {
         let language = Locale.Language(identifier: code)
         let own = Locale.preferredLanguages.map { Locale.Language(identifier: $0) }
             .first { $0.languageCode == language.languageCode && $0.script == language.script && $0.region != nil }
