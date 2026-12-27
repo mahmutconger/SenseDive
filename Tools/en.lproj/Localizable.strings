@@ -81,8 +81,8 @@
 "Panel gizli" = "Panel hidden";
 "Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
-"Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku" = "⌃⇧Space in any app: pause, resume, read again";
-"Okuma sürerken ⌃⇧⌘← önceki, ⌃⇧⌘→ sonraki cümleye geçer." = "While reading, ⌃⇧⌘← goes to the previous sentence and ⌃⇧⌘→ to the next.";
+"Her yerde %@: duraklat, devam et, tekrar oku" = "%@ in any app: pause, resume, read again";
+"Okuma sürerken %@ önceki, %@ sonraki cümleye geçer." = "While reading, %@ goes to the previous sentence and %@ to the next.";
 "Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
 "Sistem Ayarları’nda onayla" = "Approve in System Settings";
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";
@@ -148,6 +148,29 @@
 "Kaldığı cümleden devam et" = "Continue from that sentence";
 "Buradan oku" = "Read from here";
 "Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç." = "To start at a sentence, right-click it and choose “Read from here”.";
+
+/* Volume and text size */
+"Ses düzeyi" = "Volume";
+"Mac’in ses düzeyine göre. Sonraki okumada geçerli olur." = "Relative to your Mac’s volume. Takes effect with the next reading.";
+"Yazıyı küçült" = "Smaller text";
+"Yazıyı büyüt" = "Larger text";
+
+/* Shortcuts */
+"Kısayollar…" = "Shortcuts…";
+"Kısayollar" = "Shortcuts";
+"Boşluk" = "Space";
+"Tuşlara bas…" = "Press keys…";
+"Duraklat, devam et, tekrar oku" = "Pause, resume, read again";
+"Değiştirmek için düğmeye bas, sonra yeni tuşlara birlikte bas. Vazgeçmek için Esc’e bas." = "To change one, click its button and press the new keys together. Press Esc to cancel.";
+"Cümle geçişi tuşları yalnızca okuma sürerken çalışır." = "The sentence keys only work while an answer is read.";
+"Varsayılana dön" = "Restore defaults";
+"⌃, ⌥, ⇧ ve ⌘ tuşlarından en az ikisini kullan. Yalnız ⌃⌥ VoiceOver’a aittir." = "Use at least two of ⌃, ⌥, ⇧ and ⌘. ⌃⌥ alone belongs to VoiceOver.";
+"%@ başka bir SenseDive kısayolu." = "%@ is another SenseDive shortcut.";
+"%@ kullanılamıyor. macOS veya başka bir uygulama kullanıyor." = "%@ is not available. macOS or another app uses it.";
+
+/* Response times */
+"Yanıtın panele yazılması: son %@, genelde %@" = "Typing the answer into the panel: last %@, usually %@";
+"Return’den okumanın başlamasına: son %@, genelde %@" = "From Return to the start of speech: last %@, usually %@";
 
 /* Mute */
 "Sustur" = "Mute";

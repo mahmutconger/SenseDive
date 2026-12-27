@@ -40,6 +40,7 @@ final class Playback {
     private var position = ReadingPosition(count: 0)
     private var voice: AVSpeechSynthesisVoice?
     private var speed = 1.0
+    private var volume = 1.0
     private(set) var paused = false
     private let meter: Meter?
     /// Gets the place of the sentence in the text that was given to `start`.
@@ -49,7 +50,7 @@ final class Playback {
     init(meter: Meter? = nil) { self.meter = meter }
 
     /// Begins with the sentence at the given place in the text.
-    func start(_ text: String, at place: Int = 0, voice: AVSpeechSynthesisVoice, speed: Double,
+    func start(_ text: String, at place: Int = 0, voice: AVSpeechSynthesisVoice, speed: Double, volume: Double,
                pronunciations: [Pronunciation], isTurkish: Bool) {
         stop()
         sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations, isTurkish: isTurkish)
@@ -58,6 +59,7 @@ final class Playback {
         position = ReadingPosition(count: sentences.count)
         self.voice = voice
         self.speed = speed
+        self.volume = volume
         read(from: sentences.firstIndex { ($0.source?.upperBound ?? 0) > place } ?? 0)
     }
     /// The synthesizer cannot go back, so every skip starts a new one at the chosen sentence.
@@ -71,6 +73,7 @@ final class Playback {
             let u = AVSpeechUtterance(string: sentence.text)
             u.voice = voice
             u.rate = AVSpeechUtteranceDefaultSpeechRate * Float(speed)
+            u.volume = Float(volume)
             return u
         }
         let observer = SpeechEvents(

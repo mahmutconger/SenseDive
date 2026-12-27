@@ -2,7 +2,6 @@ import AppKit
 import AVFoundation
 import SwiftUI
 import SenseDiveCore
-import Carbon.HIToolbox
 import Combine
 import CoreAudio
 
@@ -87,12 +86,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
-        // Control-Option belongs to VoiceOver, and Control-Shift with an arrow switches desktops.
-        hotKey = HotKey(1, code: kVK_Space, modifiers: controlKey | shiftKey) { [weak self] in self?.m.toggleSpeech() }
+        hotKey = HotKey(1, model.shortcut(for: .pause)) { [weak self] in self?.m.toggleSpeech() }
         skipKeys = [
-            HotKey(2, code: kVK_LeftArrow, modifiers: controlKey | shiftKey | cmdKey) { [weak self] in self?.m.previousSentence() },
-            HotKey(3, code: kVK_RightArrow, modifiers: controlKey | shiftKey | cmdKey) { [weak self] in self?.m.nextSentence() }]
+            HotKey(2, model.shortcut(for: .previous)) { [weak self] in self?.m.previousSentence() },
+            HotKey(3, model.shortcut(for: .next)) { [weak self] in self?.m.nextSentence() }]
         skipWatch = model.$audible.removeDuplicates().sink { [weak self] in self?.updateSkipKeys(reading: $0) }
+        model.isFree = HotKey.isFree
         model.shortcutChanged = { [weak self] in self?.updateShortcut() }
         updateShortcut()
         model.refreshLoginItem()
@@ -229,12 +228,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func nextSentence() { m.nextSentence() }
     private func updateSkipKeys(reading: Bool) {
         for key in skipKeys {
-            if reading && m.shortcut { key.register() } else { key.unregister() }
+            if reading && m.shortcut && m.recording == nil { key.register() } else { key.unregister() }
         }
     }
     private func updateShortcut() {
+        hotKey?.change(to: m.shortcut(for: .pause))
+        for (key, action) in zip(skipKeys, [ShortcutAction.previous, .next]) { key.change(to: m.shortcut(for: action)) }
         defer { updateSkipKeys(reading: m.audible) }
-        guard m.shortcut else { hotKey?.unregister(); return }
+        guard m.shortcut, m.recording == nil else { hotKey?.unregister(); return }
         // The switch must not promise a shortcut that the system refused.
         if hotKey?.register() != true { m.shortcut = false }
     }

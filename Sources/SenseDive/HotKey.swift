@@ -1,4 +1,5 @@
 import Carbon.HIToolbox
+import SenseDiveCore
 
 /// One system-wide shortcut. The system reports only this key combination,
 /// so it needs no permission and sees nothing else that is typed.
@@ -6,17 +7,31 @@ import Carbon.HIToolbox
 final class HotKey {
     private var key: EventHotKeyRef?
     private var handler: EventHandlerRef?
-    private let code: Int
-    private let modifiers: Int
+    private var shortcut: Shortcut
     private let id: EventHotKeyID
     private let action: () -> Void
 
-    /// Each shortcut needs its own number. Letters move between keyboard layouts, so use other keys.
-    init(_ number: UInt32, code: Int, modifiers: Int, action: @escaping () -> Void) {
-        self.code = code
-        self.modifiers = modifiers
+    /// Each shortcut needs its own number.
+    init(_ number: UInt32, _ shortcut: Shortcut, action: @escaping () -> Void) {
+        self.shortcut = shortcut
         self.action = action
         id = EventHotKeyID(signature: 0x5344_6976, id: number) // 'SDiv'
+    }
+
+    /// Takes other keys. They work after the next `register`.
+    func change(to next: Shortcut) {
+        guard !next.matches(shortcut) else { return }
+        unregister()
+        shortcut = next
+    }
+    /// False if macOS uses the keys, or if another app has them for itself.
+    static func isFree(_ shortcut: Shortcut) -> Bool {
+        guard !shortcut.isUsedBySystem else { return false }
+        var key: EventHotKeyRef?
+        let status = RegisterEventHotKey(UInt32(shortcut.code), UInt32(shortcut.modifiers), EventHotKeyID(signature: 0x5344_6976, id: 0),
+                                         GetApplicationEventTarget(), 0, &key)
+        if let key { UnregisterEventHotKey(key) }
+        return status == noErr
     }
 
     /// Returns false if the system refuses the shortcut.
@@ -40,7 +55,7 @@ final class HotKey {
             }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
             guard status == noErr else { return false }
         }
-        return RegisterEventHotKey(UInt32(code), UInt32(modifiers), id,
+        return RegisterEventHotKey(UInt32(shortcut.code), UInt32(shortcut.modifiers), id,
                                    GetApplicationEventTarget(), 0, &key) == noErr
     }
     func unregister() {
