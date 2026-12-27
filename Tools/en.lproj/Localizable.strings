@@ -286,3 +286,8 @@
 "Soru sorduğunda öndeki pencerenin metni de API’ye gider. Parola alanları okunmaz. Panelde her soru için kapatabilirsin." = "When you ask a question, the text of the window in front goes to the API too. Password fields are not read. You can turn it off for a question in the panel.";
 "Öndeki pencere okunamıyor, Erişilebilirlik izni kapalı" = "Cannot read the window in front, Accessibility access is off";
 "Öndeki pencereyi de gönder" = "Send the window in front too";
+"“Dur”, “devam et”, “tekrar oku” ve “sonraki cümle” gibi komutları SenseDive kendisi yapar. API’ye gitmez, ücreti yoktur." = "SenseDive carries out commands such as “stop”, “continue”, “read again” and “next sentence” itself. They do not go to the API and cost nothing.";
+"Hız %@×" = "Speed %@×";
+"Okunacak yanıt yok" = "There is no answer to read";
+"Yeni konu başladı" = "New topic started";
+"Şu anda okunan yanıt yok" = "Nothing is being read right now";

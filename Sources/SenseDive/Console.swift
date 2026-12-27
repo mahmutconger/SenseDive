@@ -162,7 +162,7 @@ struct Console: View {
             }
             HStack(spacing:10) {
                 Image(systemName:"speedometer").foregroundStyle(.secondary).help("Okuma hızı").accessibilityHidden(true)
-                Slider(value:$m.rate,in:0.75...1.4,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı").help("Okuma hızı")
+                Slider(value:$m.rate,in:ReadingSpeed.range,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı").help("Okuma hızı")
                 Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:44)
                 Image(systemName:"speaker.wave.2").foregroundStyle(.secondary).help("Ses düzeyi").accessibilityHidden(true)
                 Slider(value:$m.volume,in:0.1...1,step:0.1).tint(Palette.green).accessibilityLabel("Ses düzeyi")
@@ -194,14 +194,14 @@ struct Console: View {
                 }
                 Spacer()
                 if m.canContinue {
-                    Button("Devam et",systemImage:"play.fill",action:m.continueReading).controlSize(.small)
+                    Button("Devam et",systemImage:"play.fill",action:{ m.continueReading() }).controlSize(.small)
                         .help("Kaldığı cümleden devam et")
                 }
                 Text(m.status).font(.callout).foregroundStyle(m.alert ? Color.orange : Palette.green)
             }
             Group {
                 if let text = m.session.visibleText {
-                    AnswerText(text:text,sentence:m.sentence,size:m.textSize,read:m.read(from:))
+                    AnswerText(text:text,sentence:m.sentence,size:m.textSize,read:{ m.read(from: $0) })
                         .help("Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç.")
                 } else {
                     Text(m.session.last == nil ?
@@ -219,7 +219,7 @@ struct Console: View {
                     .disabled(m.textSize >= Model.textSizes.upperBound).accessibilityLabel("Yazıyı büyüt").help("Yazıyı büyüt")
             }.buttonStyle(.borderless)
             HStack {
-                Button(action:m.repeatLast) {
+                Button(action:{ m.repeatLast() }) {
                     if m.session.waiting.isEmpty {
                         Label(m.showsEarlier ? "Öncekini oku" : "Tekrar oku",systemImage:"arrow.counterclockwise")
                     } else {

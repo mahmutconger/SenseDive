@@ -49,8 +49,8 @@ final class Playback {
 
     init(meter: Meter? = nil) { self.meter = meter }
 
-    /// Begins with the sentence at the given place in the text.
-    func start(_ text: String, at place: Int = 0, voice: AVSpeechSynthesisVoice, speed: Double, volume: Double,
+    /// Begins with the sentence at the given place in the text, or with one that many sentences away from it.
+    func start(_ text: String, at place: Int = 0, skipping skip: Int = 0, voice: AVSpeechSynthesisVoice, speed: Double, volume: Double,
                pronunciations: [Pronunciation], isTurkish: Bool) {
         stop()
         sentences = SpeechText.spokenSentences(text, pronunciations: pronunciations, isTurkish: isTurkish)
@@ -60,7 +60,9 @@ final class Playback {
         self.voice = voice
         self.speed = speed
         self.volume = volume
-        read(from: sentences.firstIndex { ($0.source?.upperBound ?? 0) > place } ?? 0)
+        let first = max((sentences.firstIndex { ($0.source?.upperBound ?? 0) > place } ?? 0) + skip, 0)
+        // After the last sentence the answer is over.
+        if skip > 0, first >= sentences.count { completed?(.finished) } else { read(from: first) }
     }
     /// The synthesizer cannot go back, so every skip starts a new one at the chosen sentence.
     private func read(from first: Int) {

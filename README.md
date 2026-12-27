@@ -170,6 +170,24 @@ Turn on **Ask by speaking too** in the setup and allow the microphone. Then hold
 - Speak in your main language. Names and foreign words can be misheard. If macOS has no speech files for the language, it downloads them from Apple when you turn this on.
 - After you build a new version, macOS may ask for the microphone again.
 
+### Commands
+
+Type or say one of these in the panel, and SenseDive carries it out itself. Commands are not sent to the API and cost nothing.
+
+| Command | Turkish | English |
+|---|---|---|
+| Stop | dur, durdur, sus | stop, pause |
+| Go on with the sentence where it stopped | devam et | continue, go on |
+| Read again from the beginning | tekrar oku, tekrarla | read again, repeat |
+| Another sentence | sonraki cümle, önceki cümle | next sentence, previous sentence |
+| Reading speed | hızlan, yavaşla | faster, slower |
+| Forget the earlier questions | yeni konu | new topic |
+
+- Only a text that is nothing but a command counts, with or without "lütfen" or "please". "How do I stop a process?" is a question and goes to Claude.
+- "Continue" goes to Claude if there is nothing to go on reading, so it can write more.
+- Holding the shortcut down stops the reading at once, before you say anything. It also ends an answer that Claude is still writing.
+- Both languages always work when typed. Spoken commands are recognized in your main language.
+
 ### Ask about the window in front
 
 Turn on **Send the window in front too** in the setup and allow SenseDive in System Settings, under Privacy & Security, Accessibility. Then ask, for example, "Summarize this page". The panel names the app whose window goes along, and you can turn it off there. After the question it shows how many characters were sent.

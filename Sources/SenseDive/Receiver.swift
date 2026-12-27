@@ -140,7 +140,7 @@ struct ReceiverView: View {
                         .accessibilityLabel("Sonraki cümle").help("Sonraki cümle")
                 }
                 if model.canContinue {
-                    Button(action: model.continueReading) {
+                    Button(action: { model.continueReading() }) {
                         Image(systemName: "play.circle.fill").foregroundStyle(Palette.green).font(.title3)
                     }.accessibilityLabel("Kaldığı cümleden devam et").help("Kaldığı cümleden devam et")
                 }

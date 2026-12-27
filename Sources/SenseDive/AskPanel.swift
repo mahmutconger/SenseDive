@@ -81,7 +81,7 @@ struct AskView: View {
             }
             if m.readsWindow, let app = m.frontApp { window(of: app) }
             HStack(spacing: 6) {
-                Text(status).foregroundStyle(problem == nil || listener.isOn ? Color.secondary : Color.orange).lineLimit(1)
+                Text(status).foregroundStyle(problem == nil || listener.isOn || m.commandNote != nil ? Color.secondary : Color.orange).lineLimit(1)
                 if !assistant.hasKey { Button("Kurulum…", action: m.openSetup).controlSize(.small) }
                 Spacer()
                 if assistant.hasConversation {
@@ -123,6 +123,7 @@ struct AskView: View {
         case .listening: return String(localized: "Dinliyor…")
         case .finishing: return String(localized: "Yazıya dökülüyor…")
         }
+        if let note = m.commandNote { return note }
         if let problem { return problem }
         if !assistant.hasKey { return String(localized: "API anahtarı gerekiyor") }
         if m.speaking { return m.status }
@@ -134,7 +135,7 @@ struct AskView: View {
     private func submit() {
         if listener.isOn { return m.finishListening() }
         listener.problem = nil
-        assistant.ask()
+        m.ask()
     }
     private func stop() {
         assistant.stop()
