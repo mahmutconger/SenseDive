@@ -186,6 +186,9 @@ private struct AssistantSetup: View {
         if m.readsWindow {
             CheckRow(state: m.canReadWindow ? .done : .waiting,
                      text: m.canReadWindow ? "Erişilebilirlik izni verildi" : "Sistem Ayarları’nda Gizlilik ve Güvenlik, Erişilebilirlik bölümünden SenseDive’a izin ver.")
+            Toggle("Bu pencerede tıklayıp yazabilsin", isOn: $m.actsInWindow).toggleStyle(.checkbox)
+            Text("Claude her adımı önce sorar, sen onaylamadan hiçbir şey yapılmaz. Her adımda pencerenin yeni metni de API’ye gider. Adından parola veya kart alanı olduğu anlaşılan yerlere yazamaz.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
     private func save() {

@@ -9,6 +9,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 - A panel for asking Claude a question from any app with Control-Shift-Return. The answer is read while it is still being written. It is off by default, needs your own Claude API key, and has a monthly spending limit.
 - Ask by speaking: hold Control-Shift-Return down, say the question and let go. Speech is recognized on your Mac. This is off by default and needs the microphone.
 - Ask about the window in front: its text goes to Claude together with the question, such as "Summarize this page". This is off by default, needs the Accessibility permission, and can be turned off in the panel.
+- Let Claude click and type in the window in front. Each step is shown first and only done after you approve it. This is off by default. Password fields, terminal apps and System Settings are left out.
 - Commands in the question panel, typed or spoken: stop, continue, read again, next or previous sentence, faster, slower and new topic. They work in Turkish and English, are not sent to the API and cost nothing.
 - A guided setup in four steps: choose what you want to hear, connect it, choose a voice and try it. It opens at the first launch.
 - Claude Desktop can send an answer to be read, through a local MCP tool. This is off by default. The setup adds it to Claude as an extension.

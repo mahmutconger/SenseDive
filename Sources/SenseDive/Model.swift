@@ -98,12 +98,17 @@ final class Model: ObservableObject {
     /// The text of the window in front goes along with a question. Off until the user turns it on.
     @Published private(set) var readsWindow: Bool { didSet { store?.set(readsWindow, forKey: "readWindow") } }
     @Published private(set) var canReadWindow = FrontWindow.isAllowed
+    /// Claude can ask to press and write in that window. Off until the user turns it on.
+    @Published var actsInWindow: Bool { didSet { store?.set(actsInWindow, forKey: "actInWindow") } }
+    let steps = WindowSteps()
+    var showAskPanel: () -> Void = {}
     /// The choice in the panel. It stays until it is changed there.
     @Published var sendsWindow = true
     /// The app that the user was in before SenseDive.
     @Published var frontApp: NSRunningApplication?
     /// What was sent with the newest question.
     @Published private(set) var windowNote: String?
+    private var sentCharacters = 0
     /// What a command did, for a few seconds.
     @Published private(set) var commandNote: String? {
         didSet {
@@ -265,6 +270,7 @@ final class Model: ObservableObject {
         assistant = Assistant(store: prefs)
         asksBySpeaking = prefs?.bool(forKey: "askBySpeaking") ?? false
         readsWindow = prefs?.bool(forKey: "readWindow") ?? false
+        actsInWindow = prefs?.bool(forKey: "actInWindow") ?? false
         // The offline check always reads Turkish.
         readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
@@ -280,6 +286,14 @@ final class Model: ObservableObject {
         assistant.show = { [weak self] in self?.receiveAsked($0) ?? false }
         assistant.ended = { [weak self] in self?.questionEnded() }
         assistant.readWindow = { [weak self] in await self?.readFrontWindow() }
+        assistant.act = { [steps] in await steps.take($0) }
+        // The user can turn it off while a step waits.
+        steps.isInFront = { [weak self] in
+            guard let self else { return false }
+            return frontApp == $0 && canReadWindow && readsWindow && sendsWindow && actsInWindow
+        }
+        steps.showPanel = { [weak self] in self?.showAskPanel() }
+        steps.sent = { [weak self] in self?.windowSent($0) }
         voices = Self.installedVoices()
         if let until = prefs?.object(forKey: "mutedUntil") as? Date { start(Mute(until: until)) }
     }
@@ -485,6 +499,7 @@ final class Model: ObservableObject {
         askedID = nil
         askedAt = start
         windowNote = nil
+        sentCharacters = 0
         commandNote = nil
     }
     func setReadsWindow(_ on: Bool) {
@@ -500,11 +515,14 @@ final class Model: ObservableObject {
     private func readFrontWindow() async -> WindowText? {
         refreshWindowAccess()
         guard readsWindow, canReadWindow, sendsWindow, let app = frontApp, FrontWindow.canRead(app) else { return nil }
-        let window = await FrontWindow.read(app), name = app.localizedName ?? ""
+        let window = await steps.begin(in: app, acts: actsInWindow), name = app.localizedName ?? ""
         guard assistant.isAnswering else { return nil }
-        windowNote = window.map { String(localized: "\(name) penceresinden \($0.count) karakter gönderildi") }
-            ?? String(localized: "\(name) penceresinde okunacak metin bulunamadı")
+        if let window { windowSent(window) } else { windowNote = String(localized: "\(name) penceresinde okunacak metin bulunamadı") }
         return window
+    }
+    private func windowSent(_ window: WindowText) {
+        sentCharacters += window.count
+        windowNote = String(localized: "\(window.app) penceresinden \(sentCharacters) karakter gönderildi")
     }
     /// Turning it on asks for the microphone, and downloads the files of the main language if they are missing.
     func setAsksBySpeaking(_ on: Bool) {

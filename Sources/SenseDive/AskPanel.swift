@@ -21,7 +21,7 @@ final class AskPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        let host = NSHostingView(rootView: AskView(m: model, assistant: model.assistant, listener: model.listener, close: close, resized: { [weak self] in self?.fit($0) }))
+        let host = NSHostingView(rootView: AskView(m: model, assistant: model.assistant, listener: model.listener, steps: model.steps, close: close, resized: { [weak self] in self?.fit($0) }))
         host.sizingOptions = []
         contentView = host
     }
@@ -36,12 +36,15 @@ final class AskPanel: NSPanel {
         }
         makeKeyAndOrderFront(nil)
     }
+    /// The keys stay with the app that the user is typing in.
+    func reveal() { if !isVisible { orderFrontRegardless() } }
 }
 
 struct AskView: View {
     @ObservedObject var m: Model
     @ObservedObject var assistant: Assistant
     @ObservedObject var listener: Listener
+    @ObservedObject var steps: WindowSteps
     let close: () -> Void
     let resized: (Double) -> Void
     @FocusState private var focused: Bool
@@ -79,6 +82,7 @@ struct AskView: View {
                     }
                 }
             }
+            if let request = steps.request { StepView(request: request) { steps.decide($0, on: request) }.id(request.id) }
             if m.readsWindow, let app = m.frontApp { window(of: app) }
             HStack(spacing: 6) {
                 Text(status).foregroundStyle(problem == nil || listener.isOn || m.commandNote != nil ? Color.secondary : Color.orange).lineLimit(1)
@@ -126,6 +130,7 @@ struct AskView: View {
         if let note = m.commandNote { return note }
         if let problem { return problem }
         if !assistant.hasKey { return String(localized: "API anahtarı gerekiyor") }
+        if steps.request != nil { return String(localized: "Onayını bekliyor") }
         if m.speaking { return m.status }
         if assistant.isAnswering { return String(localized: "Claude yanıtlıyor…") }
         guard assistant.question == nil else { return m.status }

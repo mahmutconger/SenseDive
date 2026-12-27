@@ -27,12 +27,18 @@ final class Assistant: ObservableObject {
     var ended: () -> Void = {}
     /// The window in front, if the user sends it with the question.
     var readWindow: () async -> WindowText? = { nil }
+    /// Does a step in that window, if the user agrees.
+    var act: (ToolCall) async -> WindowSteps.Result = { _ in .refused }
     private let store: UserDefaults?
     private let client = ClaudeClient()
     private var task: Task<Void, Never>?
     private var turns: [ClaudeTurn] = []
     private var answer = GrowingAnswer()
+    /// Of the request that is running. A question with steps needs several.
     private var usage = ClaudeUsage()
+    private var written = 0
+    /// A step was asked for, and its result is not known yet.
+    private var isStepOpen = false
     /// The model of the question that is being answered. The choice can change meanwhile.
     private var usedModel = ClaudeModel.haiku
 
@@ -70,6 +76,8 @@ final class Assistant: ObservableObject {
         question = text
         answer = GrowingAnswer()
         usage = ClaudeUsage()
+        written = 0
+        isStepOpen = false
         usedModel = model
         isAnswering = true
         asked(start)
@@ -86,24 +94,53 @@ final class Assistant: ObservableObject {
         let window = await readWindow(), key = await stored
         guard !Task.isCancelled else { return }
         // Only the question is remembered, so an old window is not sent again.
-        let request = ClaudeRequest(model: usedModel, turns: turns + [.user(window?.prompt(for: question) ?? question)], seesWindow: window != nil)
+        var request = ClaudeRequest(model: usedModel, turns: turns + [.user(window?.prompt(for: question) ?? question)],
+                                    seesWindow: window != nil, acts: window?.controls.isEmpty == false)
         guard let key else { return close(String(localized: "API anahtarı okunamadı")) }
-        var reason = ""
+        var reason = "", steps = 0
         do {
-            for try await event in client.events(for: request, key: key) {
-                // `stop` has already settled everything.
-                guard !Task.isCancelled else { return }
-                switch event {
-                case .text(let piece):
-                    if let ready = answer.add(piece), !show(ready) { return close(String(localized: "Hassas metin reddedildi")) }
-                case .usage(let input, let output): usage = ClaudeUsage(input: input ?? usage.input, output: output ?? usage.output)
-                case .stopped(let why): reason = why
-                case .end: break
+            while true {
+                var blocks: [JSONValue] = []
+                for try await event in client.events(for: request, key: key) {
+                    // `stop` has already settled everything.
+                    guard !Task.isCancelled else { return }
+                    switch event {
+                    case .text(let piece):
+                        written += piece.utf8.count
+                        if let ready = answer.add(piece), !show(ready) { return close(String(localized: "Hassas metin reddedildi")) }
+                    case .usage(let input, let output): usage = ClaudeUsage(input: input ?? usage.input, output: output ?? usage.output)
+                    case .stopped(let why): reason = why
+                    case .block(let block): blocks.append(block)
+                    case .end: break
+                    }
                 }
+                guard !Task.isCancelled else { return }
+                guard reason != "refusal" else { throw ClaudeFailure.declined }
+                let turn = ClaudeTurn.assistant(blocks), calls = turn.calls
+                // Only then is the input of a tool complete.
+                guard reason == "tool_use", let call = calls.first else { break }
+                charge()
+                // What Claude is about to do is heard before the user decides.
+                if let part = answer.endPart(), !show(part) { return close(String(localized: "Hassas metin reddedildi")) }
+                isStepOpen = true
+                guard steps < WindowStep.limit else { return end(String(localized: "Bir soru için adım sınırına ulaşıldı")) }
+                guard spending.total() < limit else { return end(String(localized: "Bu ayki harcama sınırına ulaşıldı")) }
+                steps += 1
+                let result = await act(call)
+                guard !Task.isCancelled else { return }
+                let done: (text: String, isError: Bool)
+                switch result {
+                case .refused: return end(String(localized: "Adım yapılmadı"))
+                case .went(let text): done = (text, false)
+                case .failed(let text): done = (text, true)
+                }
+                isStepOpen = false
+                request = request.adding([turn, .results([(call, done.text, done.isError)] + calls.dropFirst().map {
+                    ($0, "Not done. Ask for one step at a time.", true)
+                })])
             }
-            guard !Task.isCancelled else { return }
-            guard reason != "refusal" else { throw ClaudeFailure.declined }
-            guard !answer.text.isEmpty else { return close(String(localized: "Yanıt boş geldi")) }
+            // The steps can speak for themselves.
+            guard !answer.text.isEmpty else { return close(steps > 0 ? nil : String(localized: "Yanıt boş geldi")) }
             guard show(answer.text) else { return close(String(localized: "Hassas metin reddedildi")) }
             remember()
             lastAnswer = .now
@@ -113,16 +150,26 @@ final class Assistant: ObservableObject {
             close(Self.text(error as? ClaudeFailure ?? .offline))
         }
     }
+    private func end(_ problem: String) {
+        remember()
+        close(problem)
+    }
     /// What was already heard can be referred to, also if the user stopped the rest.
     private func remember() {
         guard let question, !answer.text.isEmpty else { return }
-        turns += [.user(question), .assistant(answer.text.trimmingCharacters(in: .whitespacesAndNewlines))]
+        // Otherwise the next answer would take the announced step for a finished one.
+        let note = isStepOpen ? "\n\n[It ended here. The last step was probably not done.]" : ""
+        turns += [.user(question), .assistant(answer.text.trimmingCharacters(in: .whitespacesAndNewlines) + note)]
         turns.removeFirst(max(turns.count - Self.remembered * 2, 0))
     }
-    private func close(_ problem: String?) {
+    private func charge() {
         // The final count only comes at the end, so a stopped answer is estimated from its text.
-        let written = max(usage.output, answer.text.utf8.count / 2)
-        if usage.input > 0 { spending.add(usedModel.cost(ClaudeUsage(input: usage.input, output: written))) }
+        if usage.input > 0 { spending.add(usedModel.cost(ClaudeUsage(input: usage.input, output: max(usage.output, written / 2)))) }
+        usage = ClaudeUsage()
+        written = 0
+    }
+    private func close(_ problem: String?) {
+        charge()
         isAnswering = false
         self.problem = problem
         task?.cancel()

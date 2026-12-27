@@ -25,4 +25,12 @@ public struct GrowingAnswer: Sendable {
         settled = next
         return whole
     }
+    /// The text so far is complete, as before a step. What follows begins a new paragraph.
+    public mutating func endPart() -> String? {
+        let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard whole.contains(where: \.isLetter) else { return nil }
+        text = whole + "\n\n"
+        settled = text.utf16.count
+        return whole
+    }
 }
