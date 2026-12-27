@@ -5,11 +5,13 @@ import SwiftUI
 struct AnswerText: NSViewRepresentable {
     let text: String
     let sentence: Range<Int>?
+    let size: Double
     /// Gets the place in the text where reading should begin.
     let read: (Int) -> Void
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
         var shown: Range<Int>?
+        var size = 0.0
         var read: (Int) -> Void = { _ in }
 
         func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
@@ -43,14 +45,15 @@ struct AnswerText: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         context.coordinator.read = read
         guard let view = scroll.documentView as? NSTextView, let storage = view.textStorage else { return }
-        let changed = view.string != text
+        let changed = view.string != text || context.coordinator.size != size
         guard changed || context.coordinator.shown != sentence else { return }
         context.coordinator.shown = sentence
+        context.coordinator.size = size
         if changed {
             let style = NSMutableParagraphStyle()
             style.lineSpacing = 3
             storage.setAttributedString(NSAttributedString(string: text, attributes: [
-                .font: NSFont.systemFont(ofSize: 14), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]))
+                .font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.labelColor, .paragraphStyle: style]))
         }
         storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
         guard let sentence, sentence.upperBound <= storage.length else { return }

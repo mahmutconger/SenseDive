@@ -38,6 +38,24 @@ final class Model: ObservableObject {
     /// Languages without an entry use the same voice for every source.
     @Published private var claudeCodeVoices: [String: String] { didSet { store?.set(claudeCodeVoices, forKey: "claudeCodeVoices") } }
     @Published var rate: Double { didSet { store?.set(rate, forKey: "rate") } }
+    /// Of the system volume. Never zero, because a silent answer looks like a failure.
+    @Published var volume: Double { didSet { store?.set(volume, forKey: "volume") } }
+    static let textSizes = 12.0...20.0
+    /// Of the answer in the settings window. The panel shows its line a little smaller.
+    @Published var textSize: Double {
+        didSet {
+            store?.set(textSize, forKey: "textSize")
+            textSizeChanged()
+        }
+    }
+    var textSizeChanged: () -> Void = {}
+    /// The height of the answer line in the panel.
+    var captionHeight: Double { textSize + 2 }
+    /// Where the user left the panel.
+    var panelOrigin: NSPoint? {
+        get { store?.string(forKey: "panelOrigin").map(NSPointFromString) }
+        set { store?.set(newValue.map(NSStringFromPoint), forKey: "panelOrigin") }
+    }
     @Published var autoShow: Bool { didSet { store?.set(autoShow, forKey: "autoShow") } }
     @Published var shortcut: Bool {
         didSet {
@@ -45,6 +63,18 @@ final class Model: ObservableObject {
             shortcutChanged()
         }
     }
+    /// Only the ones that the user changed.
+    @Published private var ownShortcuts: [String: Shortcut] {
+        didSet {
+            store?.set(try? JSONEncoder().encode(ownShortcuts), forKey: "shortcuts")
+            shortcutChanged()
+        }
+    }
+    /// Waits for new keys for this action. All shortcuts are off meanwhile, so their keys can be chosen too.
+    @Published var recording: ShortcutAction? { didSet { shortcutChanged() } }
+    @Published var shortcutRefusal: String?
+    var isFree: (Shortcut) -> Bool = { _ in true }
+    var hasOwnShortcuts: Bool { !ownShortcuts.isEmpty }
     @Published var readsOtherLanguages: Bool { didSet { store?.set(readsOtherLanguages, forKey: "otherLanguages") } }
     /// Also accept the final answers of Claude Code. Off until the user sets it up.
     @Published var readsClaudeCode: Bool {
@@ -98,6 +128,12 @@ final class Model: ObservableObject {
     @Published private var stoppedAt: (id: Int, place: Int)?
     /// The answer on screen was stopped midway.
     var canContinue: Bool { !speaking && stoppedAt != nil && stoppedAt?.id == session.currentID }
+    /// When the answer being read was submitted. Nil once its speech began.
+    private var submittedAt: ContinuousClock.Instant?
+    /// From the first character in the panel to Return.
+    @Published private(set) var typingTimes = ResponseTimes()
+    /// From Return to the moment when the system reports that speech began.
+    @Published private(set) var speechTimes = ResponseTimes()
     /// A part was kept but not read, because the whole answer became too long.
     private var unreadRest = false
     var togglePanel: () -> Void = {}
@@ -136,6 +172,9 @@ final class Model: ObservableObject {
         chosenVoices = prefs?.dictionary(forKey: "voices") as? [String: String] ?? prefs?.string(forKey: "voice").map { ["tr": $0] } ?? [:]
         claudeCodeVoices = prefs?.dictionary(forKey: "claudeCodeVoices") as? [String: String] ?? [:]
         rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
+        volume = min(max((prefs?.object(forKey: "volume") as? Double) ?? 1, 0.1), 1)
+        textSize = min(max((prefs?.object(forKey: "textSize") as? Double) ?? 14, Self.textSizes.lowerBound), Self.textSizes.upperBound)
+        ownShortcuts = prefs?.data(forKey: "shortcuts").flatMap { try? JSONDecoder().decode([String: Shortcut].self, from: $0) } ?? [:]
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
         readsClaudeCode = prefs?.bool(forKey: "claudeCode") ?? false
@@ -146,11 +185,39 @@ final class Model: ObservableObject {
         speaker = Playback(meter: verification)
         speaker.began = { [weak self] place in
             self?.audible = true
+            self?.measure()
             self?.mark(place)
         }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
         refreshVoices()
         if let until = prefs?.object(forKey: "mutedUntil") as? Date { start(Mute(until: until)) }
+    }
+
+    func shortcut(for action: ShortcutAction) -> Shortcut { ownShortcuts[action.rawValue] ?? action.standard }
+    /// Takes the pressed keys for the action that waits for them. Returns false if they cannot be used.
+    func choose(_ pressed: Shortcut) -> Bool {
+        guard let recording else { return false }
+        guard pressed.isAllowed else {
+            shortcutRefusal = String(localized: "⌃, ⌥, ⇧ ve ⌘ tuşlarından en az ikisini kullan. Yalnız ⌃⌥ VoiceOver’a aittir.")
+            return false
+        }
+        guard !ShortcutAction.allCases.contains(where: { $0 != recording && shortcut(for: $0).matches(pressed) }) else {
+            shortcutRefusal = String(localized: "\(pressed.title) başka bir SenseDive kısayolu.")
+            return false
+        }
+        guard isFree(pressed) else {
+            shortcutRefusal = String(localized: "\(pressed.title) kullanılamıyor. macOS veya başka bir uygulama kullanıyor.")
+            return false
+        }
+        ownShortcuts[recording.rawValue] = pressed.matches(recording.standard) ? nil : pressed
+        return true
+    }
+    func resetShortcuts() { ownShortcuts = [:] }
+
+    private func measure() {
+        guard let submittedAt else { return }
+        self.submittedAt = nil
+        speechTimes.add(submittedAt.duration(to: .now))
     }
 
     /// Stops the current answer too. New ones are kept, and are not read later by themselves.
@@ -255,6 +322,7 @@ final class Model: ObservableObject {
     }
     func submit(_ text: String, from source: ReplySource, startedAt start: ContinuousClock.Instant = .now) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let arrived = ContinuousClock.now
         if source == .panel { lastPanelAnswer = (.now, Reply.hasEndMark(text)) }
         if flow.follows(startedAt: start, from: source) {
             // The rest of a refused answer may hold what the filter caught.
@@ -271,6 +339,7 @@ final class Model: ObservableObject {
             let spoken = try session.submit(text, from: source)
             flow.submitted(from: source)
             accept()
+            if source == .panel { typingTimes.add(start.duration(to: arrived)) }
             if let spoken {
                 guard mute?.isActive() != true else { return _ = deliveries.close(.muted) }
                 // Headphones cannot feed an answer back into the microphone.
@@ -281,6 +350,7 @@ final class Model: ObservableObject {
                     return
                 }
                 play(Part(text: spoken, offset: 0), delivered: true)
+                if speaking { submittedAt = arrived }
             } else {
                 deliveries.close(.shown)
                 shownNotice()
@@ -386,6 +456,7 @@ final class Model: ObservableObject {
         }
         if end != .finished { rememberPlace() }
         pending = []
+        submittedAt = nil
         speaking = false
         audible = false
         paused = false
@@ -411,6 +482,7 @@ final class Model: ObservableObject {
     private func play(_ part: Part, delivered: Bool = false) {
         guard !part.text.isEmpty else { return }
         pending = []
+        submittedAt = nil
         if part.offset != nil {
             readingID = session.currentID
             if stoppedAt?.id == readingID { stoppedAt = nil }
@@ -434,7 +506,8 @@ final class Model: ObservableObject {
         self.part = part
         sentence = nil
         otherLanguage = choice.code == language.rawValue ? nil : choice.code
-        speaker.start(part.text, at: part.start, voice: choice.voice, speed: rate, pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
+        speaker.start(part.text, at: part.start, voice: choice.voice, speed: rate, volume: volume,
+                      pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
     }
     /// Falls back to the main language, so a missing voice never makes an answer silent.
     private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, code: String)? {
@@ -588,6 +661,7 @@ final class Model: ObservableObject {
     func stop() {
         rememberPlace()
         pending = []
+        submittedAt = nil
         part = nil
         sentence = nil
         speaker.stop()

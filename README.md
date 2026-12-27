@@ -16,19 +16,21 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 
 - **Three reply modes:** text only, voice only, or both
 - **Hands-free:** the agent delivers the answer, so you never select, copy or paste it
-- **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×)
+- **Turkish text-to-speech** with installed Apple voices and adjustable speed (0.75× to 1.40×) and volume
 - **Speech-friendly text:** Markdown marks, fenced code blocks and raw URLs are left out of the audio. The status line says when code or a link was not read
 - **Short file names:** a path such as `Sources/App/Model.swift:42` is read as "Model.swift"
 - **Tables:** each row of a Markdown table is read with its column names, for example "Şehir: İzmir, Nüfus: 4,5 milyon"
 - **Turkish reading rules:** dates, times, amounts of money, percentages, units, file sizes, Roman numerals and common abbreviations are spoken as words. The text on screen stays the same
 - **Six reading languages:** Turkish, English, German, French, Spanish and Italian, each with a voice you choose. A longer answer that is clearly in one of them is read with that voice. Short or unclear answers are read in the main language, which is Turkish until you change it. Other languages use the system voice. The language is recognized on your Mac
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
-- **Pause from anywhere:** Control-Shift-Space pauses, resumes, continues a stopped answer, or reads the last one again. You can turn it off in the settings
+- **Pause from anywhere:** Control-Shift-Space pauses, resumes, continues a stopped answer, or reads the last one again. You can turn it off or choose other keys in the settings
 - **Follow along:** the sentence being read is marked in the settings window, and the panel shows it
 - **Continue where you stopped:** Control-Shift-Space or the play button goes on with the sentence at which reading stopped. Right-click a sentence in the settings window to read from there
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
+- **Your layout:** the panel stays where you put it, and the answer text can be made larger or smaller
+- **Response times:** the setup window shows how long Skydive took to type the answer and how long it took until speech began
 - **Mute:** stop automatic reading for 30 minutes, one hour or two hours, from the settings or the menu bar. New answers are kept, and you can still play one yourself
 - **Connection check:** the setup windows show live whether an answer has arrived
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
@@ -106,6 +108,7 @@ This is optional and works without Skydive. It uses the [Stop hook](https://code
 ## Privacy and limits
 
 - Only the last ten answers are kept, in memory and never on disk. All of them are cleared on screen lock, sleep and quit. Skydive's answers are also cleared when it closes.
+- Response times are kept in memory only, without any text.
 - Your pronunciations are stored in the app's preferences on your Mac. They never come from answers.
 - The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.

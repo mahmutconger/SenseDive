@@ -170,13 +170,13 @@ struct ReceiverView: View {
                 .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
             if let body = model.panelText {
                 Button(action: model.settings) {
-                    Text(model.showsEarlier ? String(localized: "Önceki: \(body)") : body).font(.system(size: 12)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
-                }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: 16)
+                    Text(model.showsEarlier ? String(localized: "Önceki: \(body)") : body).font(.system(size: model.textSize - 2)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
+                }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: model.captionHeight)
             } else {
                 Text(model.session.last != nil ? "Yanıt gizli" :
                         model.running ? "Skydive açık · Göndermek için Return" : "Göndermek için Return")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .font(.system(size: 12)).foregroundStyle(.secondary).frame(height: 16)
+                    .font(.system(size: 12)).foregroundStyle(.secondary).frame(height: model.captionHeight)
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
@@ -210,6 +210,8 @@ final class ReceiverPanel: NSWindow {
     let input = AnswerField(frame: NSRect(x:0,y:0,width:300,height:26))
     private var host: NSHostingView<ReceiverView>!
     private var located = false
+    private var savedOrigin: () -> NSPoint? = { nil }
+    private var saveOrigin: (NSPoint) -> Void = { _ in }
     init(model: Model) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 404, height: 92),
                    styleMask: [.borderless], backing: .buffered, defer: false)
@@ -235,11 +237,36 @@ final class ReceiverPanel: NSWindow {
         contentView = host
         initialFirstResponder = input
         // Keep the input target at a stable position even when a caption appears.
-        host.frame = NSRect(x: 0, y: 0, width: 404, height: 124)
+        host.frame = NSRect(x: 0, y: 0, width: 404, height: Self.height(model))
         setContentSize(host.frame.size)
+        savedOrigin = { [weak model] in model?.panelOrigin }
+        saveOrigin = { [weak model] in model?.panelOrigin = $0 }
+        model.textSizeChanged = { [weak self, weak model] in
+            guard let self, let model else { return }
+            // The answer field is at the top, so it stays where it is.
+            var next = self.frame
+            next.size.height = Self.height(model)
+            next.origin.y = self.frame.maxY - next.height
+            self.setFrame(next, display: true)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(moved), name: NSWindow.didMoveNotification, object: self)
+    }
+    private static func height(_ model: Model) -> Double { 108 + model.captionHeight }
+    @objc private func moved() {
+        // Before the panel is shown it has no place that anyone chose.
+        if located { saveOrigin(frame.origin) }
+    }
+    /// At least half of the panel can be reached, so a display that is gone does not hide it.
+    private func isReachable(at origin: NSPoint) -> Bool {
+        let center = NSPoint(x: origin.x + frame.width / 2, y: origin.y + frame.height / 2)
+        return NSScreen.screens.contains { $0.visibleFrame.contains(center) }
     }
     func present() {
-        if !located || !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(frame) }) {
+        if !located, let saved = savedOrigin(), isReachable(at: saved) {
+            setFrameOrigin(saved)
+            located = true
+        }
+        if !located || !isReachable(at: frame.origin) {
             if let area = NSScreen.main?.visibleFrame {
                 setFrameOrigin(NSPoint(x:area.minX + 28, y:area.minY + 70))
                 located = true

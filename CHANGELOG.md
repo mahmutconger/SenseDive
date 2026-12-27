@@ -6,6 +6,11 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Volume for the voice, relative to the volume of your Mac.
+- Choose your own keys for pausing and for skipping sentences.
+- The panel opens where you left it. If that display is gone, it opens at its usual place.
+- Larger or smaller text for the answer, in the settings window and in the panel.
+- The setup window shows how long the answer took to be typed, and how long it took from Return to the start of speech.
 - More Turkish reading rules: dollars, euros and pounds, amounts such as "5 milyon TL", file sizes and speeds, minutes and seconds, Roman numerals as in "XIX. yüzyıl", and ranges as in "2019-2023 arasında".
 - Claude Code answers can have their own voice for each language. By default they use the same one.
 - A stopped answer can go on from the sentence where it stopped, also after the audio device changed. "Read again" still starts from the beginning.

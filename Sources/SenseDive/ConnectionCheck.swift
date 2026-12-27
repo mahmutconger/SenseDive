@@ -34,7 +34,27 @@ struct SkydiveCheck: View {
             } else {
                 CheckRow(state: .waiting, text: "Panele henüz yanıt gelmedi. Skydive’a bir soru sor.")
             }
+            Times(m: m)
         }
+    }
+}
+
+/// Says which part of the wait is SenseDive's. The time before Skydive begins to type cannot be seen from here.
+private struct Times: View {
+    @ObservedObject var m: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let last = m.typingTimes.last, let median = m.typingTimes.median {
+                Text("Yanıtın panele yazılması: son \(text(last)), genelde \(text(median))")
+            }
+            if let last = m.speechTimes.last, let median = m.speechTimes.median {
+                Text("Return’den okumanın başlamasına: son \(text(last)), genelde \(text(median))")
+            }
+        }.font(.caption).foregroundStyle(.secondary)
+    }
+    private func text(_ time: Duration) -> String {
+        time.formatted(.units(allowed: [.seconds], width: .abbreviated, fractionalPart: .show(length: 1)))
     }
 }
 

@@ -44,6 +44,7 @@ struct Console: View {
     @State private var copied = false
     @State private var editsPronunciations = false
     @State private var editsVoices = false
+    @State private var editsShortcuts = false
     @State private var connectsClaudeCode = false
 
     var body: some View {
@@ -74,8 +75,13 @@ struct Console: View {
                     Spacer()
                     Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
                 }
-                Toggle("Her yerde ⌃⇧Boşluk: duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
-                    .help("Okuma sürerken ⌃⇧⌘← önceki, ⌃⇧⌘→ sonraki cümleye geçer.")
+                HStack {
+                    Toggle("Her yerde \(m.shortcut(for:.pause).title): duraklat, devam et, tekrar oku",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
+                        .help("Okuma sürerken \(m.shortcut(for:.previous).title) önceki, \(m.shortcut(for:.next).title) sonraki cümleye geçer.")
+                    Spacer()
+                    Button("Kısayollar…",systemImage:"keyboard") { editsShortcuts = true }
+                }
+                .sheet(isPresented:$editsShortcuts) { ShortcutsSheet(m:m) }
                 HStack {
                     Toggle("Claude Code yanıtlarını da oku",isOn:$m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
                     Spacer()
@@ -171,10 +177,14 @@ struct Console: View {
                     Label(m.speaking ? "Durdur" : "Sesi dene", systemImage: m.speaking ? "stop.fill" : "play.fill")
                 }
             }
-            HStack(spacing:13) {
-                Text("Okuma hızı")
-                Slider(value:$m.rate,in:0.75...1.4,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı")
-                Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:49)
+            HStack(spacing:10) {
+                Image(systemName:"speedometer").foregroundStyle(.secondary).help("Okuma hızı").accessibilityHidden(true)
+                Slider(value:$m.rate,in:0.75...1.4,step:0.05).tint(Palette.green).accessibilityLabel("Okuma hızı").help("Okuma hızı")
+                Text(String(format:"%.2f×",m.rate)).monospacedDigit().frame(width:44)
+                Image(systemName:"speaker.wave.2").foregroundStyle(.secondary).help("Ses düzeyi").accessibilityHidden(true)
+                Slider(value:$m.volume,in:0.1...1,step:0.1).tint(Palette.green).accessibilityLabel("Ses düzeyi")
+                    .help("Mac’in ses düzeyine göre. Sonraki okumada geçerli olur.")
+                Text(m.volume,format:.percent.precision(.fractionLength(0))).monospacedDigit().frame(width:44)
                 Button("Telaffuz…") { editsPronunciations = true }
             }
             HStack {
@@ -208,7 +218,7 @@ struct Console: View {
             }
             Group {
                 if let text = m.session.visibleText {
-                    AnswerText(text:text,sentence:m.sentence,read:m.read(from:))
+                    AnswerText(text:text,sentence:m.sentence,size:m.textSize,read:m.read(from:))
                         .help("Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç.")
                 } else {
                     Text(m.session.last == nil ?
@@ -217,7 +227,14 @@ struct Console: View {
                         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topLeading)
                 }
             }.frame(height:63)
-            Text(m.tally).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing:10) {
+                Text(m.tally).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button { m.textSize -= 1 } label:{ Image(systemName:"textformat.size.smaller") }
+                    .disabled(m.textSize <= Model.textSizes.lowerBound).accessibilityLabel("Yazıyı küçült").help("Yazıyı küçült")
+                Button { m.textSize += 1 } label:{ Image(systemName:"textformat.size.larger") }
+                    .disabled(m.textSize >= Model.textSizes.upperBound).accessibilityLabel("Yazıyı büyüt").help("Yazıyı büyüt")
+            }.buttonStyle(.borderless)
             HStack {
                 Button(action:m.repeatLast) {
                     if m.session.waiting.isEmpty {
