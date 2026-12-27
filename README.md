@@ -8,7 +8,9 @@ SenseDive is a native macOS text-to-speech (TTS) companion for ChatGPT Skydive. 
 
 Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packages. No API key and no account, unless you turn on the optional [Claude panel](#ask-claude-from-a-panel).
 
-> **Status: early prototype (0.2.1).** With the setup below in place, seven typed questions in live trials were all answered in SenseDive and read aloud, including one right after a Skydive restart. Longer series and voice commands have not been measured yet.
+> **Status: early prototype (0.3.0).** With the setup below in place, seven typed questions in live trials were all answered in SenseDive and read aloud, including one right after a Skydive restart. Those trials ran on 0.2.0 or the builds before it. Longer series and voice commands have not been measured yet, and the Claude panel, Claude Code and Claude Desktop connections have not been tried with the real services.
+
+> **Upgrading from 0.2:** your settings stay. Replace the paragraph in Skydive's custom instructions with the [new one](#set-up-skydive), which ends each answer with `[son]`. The old one keeps working, but then SenseDive cannot tell when an answer is incomplete.
 
 > **Upgrading from 0.1.0:** the app was called Duyum. Quit it before you open SenseDive, and set your mode, voice and speed again. Replace the old paragraph in Skydive's custom instructions with the [new one](#set-up-skydive), or Skydive will keep looking for the old window title.
 
