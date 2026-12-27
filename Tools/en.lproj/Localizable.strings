@@ -277,3 +277,12 @@
 "Yaz ya da %@ basılıyken konuş" = "Type, or speak while holding %@";
 "Yazıya dökülüyor…" = "Turning speech into text…";
 "Konuşma yazıya dökülemedi" = "Your speech could not be turned into text";
+"%@ penceresi gönderilmez" = "The %@ window is never sent";
+"%@ penceresini de gönder" = "Send the %@ window too";
+"%@ penceresinden %lld karakter gönderildi" = "Sent %2$lld characters of the %1$@ window";
+"%@ penceresinde okunacak metin bulunamadı" = "No readable text in the %@ window";
+"Erişilebilirlik izni verildi" = "Accessibility access is on";
+"Sistem Ayarları’nda Gizlilik ve Güvenlik, Erişilebilirlik bölümünden SenseDive’a izin ver." = "Allow SenseDive in System Settings, under Privacy & Security, Accessibility.";
+"Soru sorduğunda öndeki pencerenin metni de API’ye gider. Parola alanları okunmaz. Panelde her soru için kapatabilirsin." = "When you ask a question, the text of the window in front goes to the API too. Password fields are not read. You can turn it off for a question in the panel.";
+"Öndeki pencere okunamıyor, Erişilebilirlik izni kapalı" = "Cannot read the window in front, Accessibility access is off";
+"Öndeki pencereyi de gönder" = "Send the window in front too";

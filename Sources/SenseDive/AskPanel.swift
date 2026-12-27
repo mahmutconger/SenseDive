@@ -69,6 +69,7 @@ struct AskView: View {
             if let question = assistant.question {
                 Divider()
                 Text(question).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                if let note = m.windowNote { Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 if let answer = m.askedAnswer {
                     if m.mode.showsBody || (m.session.currentID == answer.id && m.session.revealed) {
                         AnswerText(text: answer.reply.original, sentence: m.session.currentID == answer.id ? m.sentence : nil,
@@ -78,6 +79,7 @@ struct AskView: View {
                     }
                 }
             }
+            if m.readsWindow, let app = m.frontApp { window(of: app) }
             HStack(spacing: 6) {
                 Text(status).foregroundStyle(problem == nil || listener.isOn ? Color.secondary : Color.orange).lineLimit(1)
                 if !assistant.hasKey { Button("Kurulum…", action: m.openSetup).controlSize(.small) }
@@ -100,6 +102,18 @@ struct AskView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
             if $0.object is AskPanel { focused = true }
         }
+    }
+    @ViewBuilder private func window(of app: NSRunningApplication) -> some View {
+        let name = app.localizedName ?? ""
+        Group {
+            if !m.canReadWindow {
+                Text("Öndeki pencere okunamıyor, Erişilebilirlik izni kapalı").foregroundStyle(Color.orange)
+            } else if !FrontWindow.canRead(app) {
+                Text("\(name) penceresi gönderilmez").foregroundStyle(.secondary)
+            } else {
+                Toggle("\(name) penceresini de gönder", isOn: $m.sendsWindow).toggleStyle(.checkbox).controlSize(.small)
+            }
+        }.font(.caption).lineLimit(1)
     }
     private var problem: String? { listener.problem ?? assistant.problem }
     private var status: String {

@@ -25,6 +25,8 @@ final class Assistant: ObservableObject {
     /// Gets the answer so far, up to its last finished sentence. Returns false if it was refused.
     var show: (String) -> Bool = { _ in false }
     var ended: () -> Void = {}
+    /// The window in front, if the user sends it with the question.
+    var readWindow: () async -> WindowText? = { nil }
     private let store: UserDefaults?
     private let client = ClaudeClient()
     private var task: Task<Void, Never>?
@@ -71,8 +73,7 @@ final class Assistant: ObservableObject {
         usedModel = model
         isAnswering = true
         asked(start)
-        let request = ClaudeRequest(model: model, turns: turns + [.user(text)])
-        task = Task { [weak self] in await self?.follow(request) }
+        task = Task { [weak self] in await self?.follow(text) }
     }
     private func refusal(_ text: String) -> String? {
         if !hasKey { return String(localized: "Önce kurulumda API anahtarını ekle") }
@@ -80,9 +81,12 @@ final class Assistant: ObservableObject {
         if text.utf8.count > 32_768 { return String(localized: "Soru çok uzun") }
         return nil
     }
-    private func follow(_ request: ClaudeRequest) async {
-        let key = await Task.detached { Keychain.read() }.value
+    private func follow(_ question: String) async {
+        async let stored = Task.detached { Keychain.read() }.value
+        let window = await readWindow(), key = await stored
         guard !Task.isCancelled else { return }
+        // Only the question is remembered, so an old window is not sent again.
+        let request = ClaudeRequest(model: usedModel, turns: turns + [.user(window?.prompt(for: question) ?? question)], seesWindow: window != nil)
         guard let key else { return close(String(localized: "API anahtarı okunamadı")) }
         var reason = ""
         do {

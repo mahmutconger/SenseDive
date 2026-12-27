@@ -35,11 +35,11 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Guided setup:** four steps from choosing what you want to hear to the first answer. The last step turns green by itself when an answer arrives
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
-- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Or hold the keys down and ask by speaking. Off until you [add an API key](#ask-claude-from-a-panel)
+- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Or hold the keys down and ask by speaking. It can also answer about the window in front, if you allow that. Off until you [add an API key](#ask-claude-from-a-panel)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
-- **Private by design:** the app asks for no Screen Recording or Accessibility permission, and for the Microphone only if you turn on spoken questions. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
+- **Private by design:** the app never asks for Screen Recording. It asks for the Microphone only if you turn on spoken questions, and for Accessibility only if you turn on questions about the window in front. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
 
 ## How it works
 
@@ -50,7 +50,7 @@ You ask Skydive a question
   → AVSpeechSynthesizer reads it aloud, and the panel shows it if your mode allows
 ```
 
-Skydive has no documented event for passing its answers to another app, so SenseDive relies on a custom instruction. It does not read Skydive's windows, your screen or your clipboard.
+Skydive has no documented event for passing its answers to another app, so SenseDive relies on a custom instruction. It does not read Skydive's windows, your screen or your clipboard to get an answer.
 
 ## Requirements
 
@@ -170,11 +170,22 @@ Turn on **Ask by speaking too** in the setup and allow the microphone. Then hold
 - Speak in your main language. Names and foreign words can be misheard. If macOS has no speech files for the language, it downloads them from Apple when you turn this on.
 - After you build a new version, macOS may ask for the microphone again.
 
+### Ask about the window in front
+
+Turn on **Send the window in front too** in the setup and allow SenseDive in System Settings, under Privacy & Security, Accessibility. Then ask, for example, "Summarize this page". The panel names the app whose window goes along, and you can turn it off there. After the question it shows how many characters were sent.
+
+- The window is only read at the moment you send a question. Its text goes to the Claude API with that question and is not kept for later ones. The answers, which can repeat parts of it, are remembered as usual.
+- Only text is read, not pictures. If you have selected text, Claude is told so. A web page is read without the browser's own controls. At most 24,000 characters are sent, plus 8,000 of selected text, which adds to the cost of the question.
+- Password fields are never read, and neither are the windows of common password managers. Lines that look like a password, a code or a card number are left out. That filter cannot find everything, so turn the option off before you ask in front of something private.
+- macOS gives the Accessibility permission for the whole app, and it would also allow controlling other apps. SenseDive only uses it to read, and to ask apps built with Electron to describe their window.
+- Some apps describe little or none of their content to macOS. The panel then says that it found no text.
+- After you build a new version, you may have to allow it again: remove SenseDive from that list and add it back.
+
 ### What you should know
 
 - **Models:** Haiku 5.5, the fastest, or Sonnet 5.6. If Sonnet declines a question for safety reasons, the API may let another Claude model answer it.
 - **Cost:** the panel shows an estimate for this month, and no question is sent once it reaches your monthly limit, 5 dollars unless you change it. The last question can go a little over. Only the Claude Console has the exact amount, so set a spending limit there too.
-- **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. Nothing from your screen, other apps, Skydive or Claude Code is sent, and Claude cannot do anything on your Mac.
+- **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. If you turned it on, also the name, title and text of the window in front. Nothing else from your screen, other apps, Skydive or Claude Code is sent, and Claude cannot do anything on your Mac.
 - **The key** is stored in your Mac's keychain only. macOS may ask for permission to read it after you build a new version, because the app is ad hoc signed.
 - Claude has no web access here, so it does not know recent news.
 
