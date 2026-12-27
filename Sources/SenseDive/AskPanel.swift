@@ -1,0 +1,109 @@
+import AppKit
+import SenseDiveCore
+import SwiftUI
+
+/// Takes typing without bringing SenseDive to the front, so the app in use stays there.
+@MainActor
+final class AskPanel: NSPanel {
+    private static let width = 480.0
+    override var canBecomeKey: Bool { true }
+
+    init(model: Model, close: @escaping () -> Void) {
+        super.init(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 100),
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        // Skydive looks for the name of the app, so this window has another one.
+        title = String(localized: "Claude’a sor")
+        level = .floating
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        isMovableByWindowBackground = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        let host = NSHostingView(rootView: AskView(m: model, assistant: model.assistant, close: close, resized: { [weak self] in self?.fit($0) }))
+        host.sizingOptions = []
+        contentView = host
+    }
+    /// The question stays where it is, and the answer opens below it.
+    private func fit(_ height: Double) {
+        guard height > 0, abs(height - frame.height) > 0.5 else { return }
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - height, width: Self.width, height: height), display: true)
+    }
+    func present() {
+        if !isVisible, let area = NSScreen.main?.visibleFrame {
+            setFrameOrigin(NSPoint(x: area.midX - Self.width / 2, y: area.maxY - area.height * 0.2 - frame.height))
+        }
+        makeKeyAndOrderFront(nil)
+    }
+}
+
+struct AskView: View {
+    @ObservedObject var m: Model
+    @ObservedObject var assistant: Assistant
+    let close: () -> Void
+    let resized: (Double) -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                Image(systemName: "sparkle.magnifyingglass").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.green)
+                    .accessibilityHidden(true)
+                TextField("Claude’a sor", text: $assistant.draft, prompt: Text("Claude’a sor…"), axis: .vertical)
+                    .textFieldStyle(.plain).font(.system(size: 16)).lineLimit(1...5)
+                    .focused($focused).onSubmit(assistant.ask)
+                if assistant.isAnswering || m.speaking {
+                    Button(action: stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }
+                        .accessibilityLabel("Durdur").help("Durdur")
+                }
+                Button(action: close) { Image(systemName: "xmark").frame(width: 20, height: 22) }
+                    .accessibilityLabel("Kapat").help("Kapat")
+            }.buttonStyle(.plain)
+            if let question = assistant.question {
+                Divider()
+                Text(question).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                if let answer = m.askedAnswer {
+                    if m.mode.showsBody || (m.session.currentID == answer.id && m.session.revealed) {
+                        AnswerText(text: answer.reply.original, sentence: m.session.currentID == answer.id ? m.sentence : nil,
+                                   size: m.textSize, read: { if m.session.currentID == answer.id { m.read(from: $0) } }).frame(height: 150)
+                    } else {
+                        Text("Yanıt gizli.").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            HStack(spacing: 6) {
+                Text(status).foregroundStyle(assistant.problem == nil ? Color.secondary : Color.orange).lineLimit(1)
+                if !assistant.hasKey { Button("Kurulum…", action: m.openSetup).controlSize(.small) }
+                Spacer()
+                if assistant.hasConversation {
+                    Button("Yeni konu", action: assistant.forget).controlSize(.small)
+                        .help("Claude önceki soruları unutur.")
+                }
+                Text("\(assistant.model.name) · bu ay \(Assistant.dollars(assistant.spending.total()))").foregroundStyle(.secondary).lineLimit(1)
+                    .help("Tahminidir. Kesin tutar Claude Console’dadır.")
+            }.font(.caption)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .frame(width: 480).fixedSize(horizontal: false, vertical: true)
+        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.green.opacity(0.4)))
+        .onGeometryChange(for: Double.self, of: { Double($0.size.height) }, action: resized)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onExitCommand { if assistant.isAnswering || m.speaking { stop() } else { close() } }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
+            if $0.object is AskPanel { focused = true }
+        }
+    }
+    private var status: String {
+        if let problem = assistant.problem { return problem }
+        if !assistant.hasKey { return String(localized: "API anahtarı gerekiyor") }
+        if m.speaking { return m.status }
+        if assistant.isAnswering { return String(localized: "Claude yanıtlıyor…") }
+        return assistant.question == nil ? String(localized: "Sormak için Return, kapatmak için Esc") : m.status
+    }
+    private func stop() {
+        assistant.stop()
+        m.stop()
+    }
+}

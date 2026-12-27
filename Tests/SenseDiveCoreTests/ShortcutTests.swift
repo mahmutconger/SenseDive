@@ -6,10 +6,10 @@ private let command = Shortcut.command, shift = Shortcut.shift, option = Shortcu
 
 @Test func standardShortcutsAreAllowedAndDiffer() {
     let all = ShortcutAction.allCases.map(\.standard)
-    #expect(all.map(\.isAllowed) == [true, true, true])
+    #expect(!all.map(\.isAllowed).contains(false))
     #expect(Set(all).count == all.count)
-    #expect(all.map(\.symbols) == ["⌃⇧", "⌃⇧⌘", "⌃⇧⌘"])
-    #expect(all.map(\.key) == ["Space", "←", "→"])
+    #expect(all.map(\.symbols) == ["⌃⇧", "⌃⇧⌘", "⌃⇧⌘", "⌃⇧"])
+    #expect(all.map(\.key) == ["Space", "←", "→", "↩"])
 }
 @Test(arguments: [(0, false), (command, false), (shift, false), (control | option, false),
                   (command | shift, true), (option | command, true), (control | option | shift, true)])

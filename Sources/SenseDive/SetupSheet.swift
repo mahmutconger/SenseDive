@@ -56,6 +56,7 @@ private struct SourcesStep: View {
             source("ChatGPT Skydive", "Yanıtını SenseDive paneline yazar. Bir özel talimat gerekir.", isOn: $m.usesSkydive)
             source("Claude Desktop", "Sohbette istediğinde yanıtını okutur.", isOn: $m.readsClaudeDesktop)
             source("Claude Code", "Bitirdiği her işin son yanıtını okutur.", isOn: $m.readsClaudeCode)
+            source(String(localized: "Claude paneli"), "Bir kısayolla Claude’a sor, yanıtını dinle. Her soru API hesabından ücretlendirilir.", isOn: $m.usesAskPanel)
         }
         Text("Seçimini sonra buradan değiştirebilirsin.").font(.callout).foregroundStyle(.secondary)
     }
@@ -101,6 +102,11 @@ private struct ConnectStep: View {
                     CopyButton(title: "Komutu kopyala", text: Connector.claudeCodeCommand)
                 }
             }
+            if m.usesAskPanel {
+                part(String(localized: "Claude paneli"), "Bir API anahtarı gerekir, sorular API hesabından ücretlendirilir. Anahtarın yalnızca bu Mac’in Anahtar Zinciri’nde durur.") {
+                    AssistantSetup(assistant: m.assistant)
+                }
+            }
         }
     }
     private func part(_ name: String, _ steps: LocalizedStringKey, @ViewBuilder action: () -> some View) -> some View {
@@ -121,6 +127,41 @@ private struct ConnectStep: View {
             let opened = error == nil
             Task { @MainActor in added = opened ? .opened : .noClaude }
         }
+    }
+}
+
+private struct AssistantSetup: View {
+    @ObservedObject var assistant: Assistant
+    @State private var key = ""
+    @State private var refused = false
+
+    var body: some View {
+        if assistant.hasKey {
+            HStack {
+                CheckRow(state: .done, text: "Anahtar kayıtlı")
+                Button("Sil", action: assistant.deleteKey).controlSize(.small).accessibilityLabel("API anahtarını sil")
+            }
+        } else {
+            HStack {
+                SecureField("API anahtarı", text: $key).onSubmit(save)
+                Button("Kaydet", action: save).disabled(key.isEmpty)
+                Link("Anahtar oluştur", destination: URL(string: "https://platform.claude.com/keys/api-keys")!)
+            }
+            if refused { CheckRow(state: .problem, text: "Anahtar kaydedilemedi. Tamamını kopyaladığından emin ol.") }
+        }
+        HStack(spacing: 16) {
+            Picker("Model", selection: $assistant.model) {
+                Text("Haiku 5.5, en hızlı").tag(ClaudeModel.haiku)
+                Text("Sonnet 5.6, daha güçlü").tag(ClaudeModel.sonnet)
+            }.fixedSize()
+            Picker("Aylık sınır", selection: $assistant.limit) {
+                ForEach(Assistant.limits, id: \.self) { Text(Assistant.dollars($0)).tag($0) }
+            }.fixedSize()
+        }
+    }
+    private func save() {
+        refused = !assistant.save(key: key)
+        if !refused { key = "" }
     }
 }
 
@@ -171,6 +212,7 @@ private struct TrialStep: View {
             if m.usesSkydive { SkydiveCheck(m: m) }
             if m.readsClaudeDesktop { ClaudeDesktopCheck(m: m) }
             if m.readsClaudeCode { ClaudeCodeCheck(m: m) }
+            if m.usesAskPanel { AssistantCheck(m: m, assistant: m.assistant) }
         }
     }
 }

@@ -58,9 +58,11 @@ private struct Times: View {
             }
         }.font(.caption).foregroundStyle(.secondary)
     }
-    private func text(_ time: Duration) -> String {
-        time.formatted(.units(allowed: [.seconds], width: .abbreviated, fractionalPart: .show(length: 1)))
-    }
+    private func text(_ time: Duration) -> String { time.inSeconds }
+}
+
+private extension Duration {
+    var inSeconds: String { formatted(.units(allowed: [.seconds], width: .abbreviated, fractionalPart: .show(length: 1))) }
 }
 
 struct ClaudeDesktopCheck: View {
@@ -98,6 +100,29 @@ struct ClaudeCodeCheck: View {
                 CheckRow(state: .done, text: "Claude Code’dan son yanıt \(date.formatted(date: .omitted, time: .standard)) geldi.")
             } else {
                 CheckRow(state: .waiting, text: "Claude Code’dan henüz yanıt gelmedi. Yeni bir oturumda bir soru sor.")
+            }
+        }
+    }
+}
+
+struct AssistantCheck: View {
+    @ObservedObject var m: Model
+    @ObservedObject var assistant: Assistant
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Claude paneli").font(.headline)
+            if !assistant.hasKey {
+                CheckRow(state: .problem, text: "API anahtarı eklenmedi. Geri dönüp ekle.")
+            } else if let problem = assistant.problem {
+                CheckRow(state: .problem, text: LocalizedStringKey(problem))
+            } else if let date = assistant.lastAnswer {
+                CheckRow(state: .done, text: "Claude’un son yanıtı \(date.formatted(date: .omitted, time: .standard)) geldi.")
+            } else {
+                CheckRow(state: .waiting, text: "\(m.shortcut(for: .ask).title) ile paneli aç ve bir soru sor.")
+            }
+            if let last = m.askTimes.last, let median = m.askTimes.median {
+                Text("Sorudan okumanın başlamasına: son \(last.inSeconds), genelde \(median.inSeconds)").font(.caption).foregroundStyle(.secondary)
             }
         }
     }

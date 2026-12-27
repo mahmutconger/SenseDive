@@ -40,7 +40,6 @@ private struct Header: View {
 
 struct Console: View {
     @ObservedObject var m: Model
-    @State private var setup = false
     @State private var editsPronunciations = false
     @State private var editsVoices = false
     @State private var editsShortcuts = false
@@ -80,7 +79,7 @@ struct Console: View {
                     Text("Bağlantılar")
                     if m.hasSource { Text(verbatim:sources).foregroundStyle(.secondary) } else { Text("Yok").foregroundStyle(.secondary) }
                     Spacer()
-                    Button("Kurulum…",systemImage:"checklist") { setup = true }
+                    Button("Kurulum…",systemImage:"checklist") { m.showsSetup = true }
                 }
                 HStack {
                     Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
@@ -92,12 +91,13 @@ struct Console: View {
                 outputNote.font(.callout)
             }.padding(.horizontal,22).padding(.vertical,18)
         }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))
-        .sheet(isPresented:$setup,onDismiss:m.setupClosed) { SetupSheet(m:m) }
-        .onAppear { setup = m.needsSetup }
+        .sheet(isPresented:$m.showsSetup,onDismiss:m.setupClosed) { SetupSheet(m:m) }
+        .onAppear { m.showsSetup = m.needsSetup }
     }
     /// What the setup connects, by name.
     private var sources: String {
-        let names = [m.usesSkydive ? "Skydive" : nil,m.readsClaudeDesktop ? "Claude Desktop" : nil,m.readsClaudeCode ? "Claude Code" : nil]
+        let names = [m.usesSkydive ? "Skydive" : nil,m.readsClaudeDesktop ? "Claude Desktop" : nil,m.readsClaudeCode ? "Claude Code" : nil,
+                     m.usesAskPanel ? String(localized:"Claude paneli") : nil]
         return names.compactMap { $0 }.formatted(.list(type:.and,width:.narrow))
     }
     @ViewBuilder private var outputNote: some View {

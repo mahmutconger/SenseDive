@@ -127,6 +127,8 @@ public struct Session: Sendable {
     /// Answers that arrived while another one was being read, oldest first.
     public private(set) var waiting: [Answer] = []
     private var nextID = 1
+    /// The number of the answer that was accepted last.
+    public var newestID: Int { nextID - 1 }
     public var showsOlder: Bool { currentID != answers.last?.id }
     public private(set) var mode: ReplyMode
     public private(set) var revealed = false
@@ -210,6 +212,18 @@ public struct Session: Sendable {
         lastPart = part
         guard mode.speaks, !fresh.isEmpty else { return nil }
         guard !joined.isLong else { throw ReplyIssue.long }
+        return fresh
+    }
+    /// Shows more of a whole answer that is still being written. Returns what is new to read if it is on screen.
+    public mutating func grow(_ id: Int, to text: String) throws -> String? {
+        let reply = try Reply(text, isWhole: true)
+        if let place = waiting.firstIndex(where: { $0.id == id }) { waiting[place].reply = reply }
+        guard let place = answers.firstIndex(where: { $0.id == id }) else { return nil }
+        let read = answers[place].reply.original.utf16.count
+        answers[place].reply = reply
+        let fresh = reply.narration(after: read)
+        guard id == currentID, mode.speaks, !fresh.isEmpty else { return nil }
+        guard !reply.isLong else { throw ReplyIssue.long }
         return fresh
     }
     public mutating func submit(_ text: String, from source: ReplySource = .panel, at date: Date = .now) throws -> String? {

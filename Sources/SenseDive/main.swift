@@ -10,6 +10,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let check = CommandLine.arguments.contains("--verify")
     private var m: Model!
     private var receiver: ReceiverPanel!
+    private var askPanel: AskPanel!
     private var window: NSWindow!
     private var item: NSStatusItem?
     private var poll: Timer?
@@ -18,6 +19,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var previous: NSRunningApplication?
     private var handBack: Task<Void, Never>?
     private var hotKey: HotKey?
+    private var askKey: HotKey?
     /// Only registered while an answer is read, so other apps keep these keys otherwise.
     private var skipKeys: [HotKey] = []
     private var skipWatch: AnyCancellable?
@@ -42,6 +44,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.settings = { [weak self] in self?.showSettings() }
         model.togglePanel = { [weak self] in self?.togglePanel() }
         if let meter { verify(meter); return }
+        askPanel = AskPanel(model: model) { [weak self] in self?.askPanel.orderOut(nil) }
         // The panel exists now, so the app can take its Dock icon and menus.
         NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
@@ -91,6 +94,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
         hotKey = HotKey(1, model.shortcut(for: .pause)) { [weak self] in self?.m.toggleSpeech() }
+        askKey = HotKey(4, model.shortcut(for: .ask)) { [weak self] in self?.toggleAskPanel() }
         skipKeys = [
             HotKey(2, model.shortcut(for: .previous)) { [weak self] in self?.m.previousSentence() },
             HotKey(3, model.shortcut(for: .next)) { [weak self] in self?.m.nextSentence() }]
@@ -241,6 +245,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panelHiddenWithApp = false
     }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
+    @objc private func ask() { m.usesAskPanel ? askPanel.present() : m.openSetup() }
+    @objc func toggleAskPanel() { askPanel.isKeyWindow ? askPanel.orderOut(nil) : askPanel.present() }
     @objc func stop() { m.stop() }
     @objc func toggleSpeech() { m.toggleSpeech() }
     @objc private func continueReading() { m.continueReading() }
@@ -254,6 +260,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateShortcut() {
         hotKey?.change(to: m.shortcut(for: .pause))
         for (key, action) in zip(skipKeys, [ShortcutAction.previous, .next]) { key.change(to: m.shortcut(for: action)) }
+        askKey?.change(to: m.shortcut(for: .ask))
+        if !m.usesAskPanel || m.recording != nil {
+            askKey?.unregister()
+        } else if askKey?.register() == false {
+            m.problem = true
+            m.notice = String(localized: "Soru kısayolu kullanılamıyor")
+        }
+        if !m.usesAskPanel { askPanel.orderOut(nil) }
         defer { updateSkipKeys(reading: m.audible) }
         guard m.shortcut, m.recording == nil else { hotKey?.unregister(); return }
         // The switch must not promise a shortcut that the system refused.
@@ -292,6 +306,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         action(String(localized: "SenseDive ayarları…"),#selector(showSettings))
         action(m.panelOpen ? String(localized: "Paneli gizle"):String(localized: "Paneli aç"),#selector(togglePanel))
+        if m.usesAskPanel { action(String(localized: "Claude’a sor…"),#selector(toggleAskPanel)) }
         if m.audible {
             action(m.paused ? String(localized: "Devam et") : String(localized: "Duraklat"),#selector(toggleSpeech))
             action(String(localized: "Önceki cümle"),#selector(previousSentence))
@@ -322,6 +337,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bar.addItem(withTitle:"",action:nil,keyEquivalent:"").submenu = appMenu
         appMenu.addItem(withTitle:String(localized: "SenseDive ayarları"),action:#selector(showSettings),keyEquivalent:",").target = self
         appMenu.addItem(withTitle:String(localized: "Paneli göster / gizle"),action:#selector(togglePanel),keyEquivalent:"p").target = self
+        appMenu.addItem(withTitle:String(localized: "Claude’a sor…"),action:#selector(ask),keyEquivalent:"").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle:String(localized: "SenseDive’ı gizle"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         appMenu.addItem(withTitle:String(localized: "SenseDive’dan çık"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")

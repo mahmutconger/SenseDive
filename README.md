@@ -6,7 +6,7 @@
 
 SenseDive is a native macOS text-to-speech (TTS) companion for ChatGPT Skydive. It gives the computer-use agent a small, visible answer box. The agent types its final reply there and presses Return, and your Mac speaks it with an on-device Turkish system voice.
 
-Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packages, no API key, no account.
+Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packages. No API key and no account, unless you turn on the optional [Claude panel](#ask-claude-from-a-panel).
 
 > **Status: early prototype (0.2.1).** With the setup below in place, seven typed questions in live trials were all answered in SenseDive and read aloud, including one right after a Skydive restart. Longer series and voice commands have not been measured yet.
 
@@ -35,10 +35,11 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Guided setup:** four steps from choosing what you want to hear to the first answer. The last step turns green by itself when an answer arrives
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
+- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Off until you [add an API key](#ask-claude-from-a-panel)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
-- **Private by design:** the app makes no network connections and asks for no Microphone, Screen Recording or Accessibility permission
+- **Private by design:** the app asks for no Microphone, Screen Recording or Accessibility permission. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
 
 ## How it works
 
@@ -56,7 +57,8 @@ Skydive has no documented event for passing its answers to another app, so Sense
 - Apple silicon Mac with macOS 26 or later
 - Swift 6.2 or later (Xcode or the Command Line Tools)
 - An installed system voice for your main language, for example Turkish (`tr-TR`)
-- ChatGPT for Mac with Skydive
+- ChatGPT for Mac with Skydive, for its answers
+- A Claude API key, only for the Claude panel
 
 ## Build from source
 
@@ -149,11 +151,28 @@ Select **Claude Desktop** in the setup, then go to **Settings → Developer → 
 - Nothing is received while SenseDive is closed, the display is asleep or the screen is locked. Claude is told that SenseDive is not ready.
 - Do not add the tool to Claude Code if you use its hook, or you may hear an answer twice.
 
+## Ask Claude from a panel
+
+This is optional and costs money: each question is billed to your Claude API account. A Claude subscription does not pay for it by itself, though some plans include API credits that you can claim on claude.ai.
+
+1. In the setup, select **Claude panel**.
+2. Select **Create a key**, copy the key from the Claude Console, paste it in the setup and select **Save**.
+3. Press Control-Shift-Return in any app, type a question and press Return. You can choose other keys under **Shortcuts…**.
+
+The answer is read sentence by sentence while Claude writes it. The app you were using stays in front. Esc stops the answer, and pressing it again closes the panel. **New topic** makes Claude forget the earlier questions.
+
+- **Models:** Haiku 5.5, the fastest, or Sonnet 5.6. If Sonnet declines a question for safety reasons, the API may let another Claude model answer it.
+- **Cost:** the panel shows an estimate for this month, and no question is sent once it reaches your monthly limit, 5 dollars unless you change it. The last question can go a little over. Only the Claude Console has the exact amount, so set a spending limit there too.
+- **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. Nothing from your screen, other apps, Skydive or Claude Code is sent, and Claude cannot do anything on your Mac.
+- **The key** is stored in your Mac's keychain only. macOS may ask for permission to read it after you build a new version, because the app is ad hoc signed.
+- Claude has no web access here, so it does not know recent news.
+
 ## Privacy and limits
 
 - Only the last ten answers are kept, in memory and never on disk. All of them are cleared on screen lock, sleep and quit. Skydive's answers are also cleared when it closes.
 - Response times are kept in memory only, without any text.
 - Your pronunciations are stored in the app's preferences on your Mac. They never come from answers.
+- Questions asked in the Claude panel go to Anthropic under its own terms. SenseDive keeps them in memory only and clears them with the answers.
 - The app remembers which app was in front, in memory only, so it can return to it after an answer.
 - Speech runs on your Mac. Skydive itself still handles your data under its own terms.
 - Skydive can skip the instruction or type into the wrong window. Hide the panel during sensitive work.
@@ -176,6 +195,8 @@ Select **Claude Desktop** in the setup, then go to **Settings → Developer → 
 | `Sources/SenseDiveCore` | Reply rules, modes and playback gate. No user interface |
 | `Sources/TurkishSpeechText` | Turkish reading rules, usable on their own |
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
+| `Sources/SenseDiveCore/ClaudeAPI.swift` | Requests to the Claude API and its streamed answers |
+| `Sources/SenseDive/AskPanel.swift` | The Claude panel |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
 | `Tools/en.lproj/Localizable.strings` | English interface texts. The code holds the Turkish ones |
 | `Sources/SenseDive/Model.swift` | App state, modes and submissions |

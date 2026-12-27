@@ -35,7 +35,7 @@ struct ShortcutsSheet: View {
             Text("Kısayollar").font(.title2.bold())
             Text("Değiştirmek için düğmeye bas, sonra yeni tuşlara birlikte bas. Vazgeçmek için Esc’e bas.").foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                ForEach(ShortcutAction.allCases) { action in
+                ForEach(ShortcutAction.allCases.filter { $0 != .ask || m.usesAskPanel }) { action in
                     GridRow {
                         Text(title(action))
                         Button { m.recording == action ? stop() : record(action) } label: {
@@ -60,6 +60,7 @@ struct ShortcutsSheet: View {
         case .pause: "Duraklat, devam et, tekrar oku"
         case .previous: "Önceki cümle"
         case .next: "Sonraki cümle"
+        case .ask: "Claude’a sor"
         }
     }
     private func record(_ action: ShortcutAction) {
