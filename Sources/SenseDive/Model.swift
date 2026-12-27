@@ -104,6 +104,20 @@ final class Model: ObservableObject {
     @Published var frontApp: NSRunningApplication?
     /// What was sent with the newest question.
     @Published private(set) var windowNote: String?
+    /// What a command did, for a few seconds.
+    @Published private(set) var commandNote: String? {
+        didSet {
+            commandNoteEnd?.cancel()
+            guard commandNote != nil else { return }
+            commandNoteEnd = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(4)) } catch { return }
+                self?.commandNote = nil
+            }
+        }
+    }
+    private var commandNoteEnd: Task<Void, Never>?
+    /// An answer was being read when the user began to speak.
+    private var interrupted = false
     /// What was typed before the user began to speak.
     private var typedBefore = ""
     /// The answer to the newest question. Nil until its first sentence is there.
@@ -183,6 +197,8 @@ final class Model: ObservableObject {
         var forClaudeCode = false
         /// Where reading begins in the text.
         var start = 0
+        /// How many sentences after that place, or before it if negative.
+        var skip = 0
     }
     /// Which answer is being read. A newer one may already be on screen when this one stops.
     private var readingID: Int?
@@ -235,7 +251,7 @@ final class Model: ObservableObject {
         // Versions up to 0.2.1 stored one Turkish voice.
         chosenVoices = prefs?.dictionary(forKey: "voices") as? [String: String] ?? prefs?.string(forKey: "voice").map { ["tr": $0] } ?? [:]
         claudeCodeVoices = prefs?.dictionary(forKey: "claudeCodeVoices") as? [String: String] ?? [:]
-        rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, 0.75), 1.4)
+        rate = min(max((prefs?.object(forKey: "rate") as? Double) ?? 1, ReadingSpeed.range.lowerBound), ReadingSpeed.range.upperBound)
         volume = min(max((prefs?.object(forKey: "volume") as? Double) ?? 1, 0.1), 1)
         textSize = min(max((prefs?.object(forKey: "textSize") as? Double) ?? 14, Self.textSizes.lowerBound), Self.textSizes.upperBound)
         ownShortcuts = prefs?.data(forKey: "shortcuts").flatMap { try? JSONDecoder().decode([String: Shortcut].self, from: $0) } ?? [:]
@@ -469,6 +485,7 @@ final class Model: ObservableObject {
         askedID = nil
         askedAt = start
         windowNote = nil
+        commandNote = nil
     }
     func setReadsWindow(_ on: Bool) {
         readsWindow = on
@@ -520,6 +537,8 @@ final class Model: ObservableObject {
             listener.problem = String(localized: "Mikrofon izni kapalı")
             return
         }
+        commandNote = nil
+        interrupted = readsAnswer && !paused
         assistant.stop()
         stop()
         typedBefore = assistant.draft
@@ -533,15 +552,66 @@ final class Model: ObservableObject {
         guard listener.isOn else { return }
         let released = ContinuousClock.now
         Task {
-            guard let text = await listener.finish() else { return questionEnded() }
+            guard let text = await listener.finish() else {
+                interrupted = false
+                return questionEnded()
+            }
             assistant.draft = SpokenText.join(typedBefore, text)
-            if asks { assistant.ask(since: released) } else { questionEnded() }
+            if asks { return ask(since: released) }
+            interrupted = false
+            questionEnded()
         }
+    }
+    /// Sends the question in the panel, unless it is a command for SenseDive itself.
+    func ask(since start: ContinuousClock.Instant = .now) {
+        defer { interrupted = false }
+        guard let command = SpokenCommand(assistant.draft), perform(command) else { return assistant.ask(since: start) }
+        assistant.draft = ""
+        questionEnded()
+    }
+    /// Returns false if the text is better answered by Claude.
+    private func perform(_ command: SpokenCommand) -> Bool {
+        commandNote = nil
+        switch command {
+        case .stop:
+            assistant.stop()
+            stop()
+            commandNote = String(localized: "Durduruldu")
+        case .goOn:
+            if paused { toggleSpeech() } else if canContinue { continueReading() } else { return speaking || assistant.isAnswering }
+        case .again:
+            guard session.last != nil else {
+                commandNote = String(localized: "Okunacak yanıt yok")
+                return true
+            }
+            // An answer that waits must not take the place of the one that the user just heard.
+            repeatLast(waitingFirst: !speaking && !interrupted)
+        case .next, .previous:
+            let forward = command == .next
+            if audible { forward ? nextSentence() : previousSentence() }
+            else if canContinue { continueReading(skipping: forward ? 1 : -1) }
+            else { commandNote = String(localized: "Şu anda okunan yanıt yok") }
+        case .faster, .slower:
+            rate = ReadingSpeed.changed(rate, faster: command == .faster)
+            // The voice cannot change its speed midway, so the sentence begins again.
+            if audible, readsAnswer {
+                stop()
+                continueReading()
+            } else if interrupted {
+                continueReading()
+            }
+            commandNote = String(localized: "Hız \(String(format: "%.2f", rate))×")
+        case .newTopic:
+            assistant.forget()
+            commandNote = String(localized: "Yeni konu başladı")
+        }
+        return true
     }
     /// Only what was typed stays.
     func cancelListening() {
         guard listener.isOn else { return }
         listener.cancel()
+        interrupted = false
         assistant.draft = typedBefore
         questionEnded()
     }
@@ -715,7 +785,7 @@ final class Model: ObservableObject {
         self.part = part
         sentence = nil
         otherLanguage = choice.code == language.rawValue ? nil : choice.code
-        speaker.start(part.text, at: part.start, voice: choice.voice, speed: rate, volume: volume,
+        speaker.start(part.text, at: part.start, skipping: part.skip, voice: choice.voice, speed: rate, volume: volume,
                       pronunciations: pronunciations, isTurkish: choice.code == ReadingLanguage.turkish.rawValue)
     }
     /// Falls back to the main language, so a missing voice never makes an answer silent.
@@ -765,9 +835,9 @@ final class Model: ObservableObject {
     }
     func hear(_ entry: Pronunciation) { play(Part(text: entry.written, offset: nil, language: .turkish)) }
     /// Reads the answer that waits, or else the one on screen again.
-    func repeatLast() {
+    func repeatLast(waitingFirst: Bool = true) {
         brake.reset()
-        if session.showWaiting() { resetNotices() }
+        if waitingFirst, session.showWaiting() { resetNotices() }
         unreadRest = false
         guard let s = session.last?.narration else { return }
         guard !s.isEmpty else {
@@ -782,16 +852,16 @@ final class Model: ObservableObject {
         if let sentence, let readingID, readsAnswer { stoppedAt = (readingID, sentence.lowerBound) }
     }
     /// Goes on with the sentence at which reading stopped.
-    func continueReading() {
+    func continueReading(skipping skip: Int = 0) {
         guard canContinue, let stoppedAt else { return }
-        read(from: stoppedAt.place)
+        read(from: stoppedAt.place, skipping: skip)
     }
     /// Reads the answer on screen from the sentence at this place in its text.
-    func read(from place: Int) {
+    func read(from place: Int, skipping skip: Int = 0) {
         guard let reply = session.last, let start = reply.narrationOffset(at: place) else { return }
         brake.reset()
         unreadRest = false
-        play(Part(text: reply.narration, offset: 0, start: start))
+        play(Part(text: reply.narration, offset: 0, start: start, skip: skip))
     }
     private func resetNotices() {
         notice = nil

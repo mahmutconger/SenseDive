@@ -49,7 +49,7 @@ struct SetupSheet: View {
     private func move(_ by: Int) { step = Step(rawValue: step.rawValue + by) ?? step }
 }
 
-/// Only scrolls if the screen is too small for all of it.
+/// Only scrolls if there is not enough room for all of it. A sheet that is taller than its window loses its title and buttons.
 private struct Scrolling<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var height = 0.0
@@ -57,7 +57,7 @@ private struct Scrolling<Content: View>: View {
         ScrollView {
             content.frame(maxWidth: .infinity, alignment: .leading)
                 .onGeometryChange(for: Double.self, of: { Double($0.size.height) }) { height = $0 }
-        }.scrollBounceBehavior(.basedOnSize).frame(height: min(height, Double(NSScreen.main?.visibleFrame.height ?? 900) - 240))
+        }.scrollBounceBehavior(.basedOnSize).frame(height: min(height, 610, Double(NSScreen.main?.visibleFrame.height ?? 900) - 240))
     }
 }
 
@@ -178,6 +178,8 @@ private struct AssistantSetup: View {
         Text("Kısayolu basılı tutarken konuşursun. Ses yazıya bu Mac’te dökülür, saklanmaz ve gönderilmez. macOS gerekirse dil dosyalarını Apple’dan indirir.")
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         if let problem = m.speakingProblem { CheckRow(state: .problem, text: LocalizedStringKey(problem)) }
+        Text("“Dur”, “devam et”, “tekrar oku” ve “sonraki cümle” gibi komutları SenseDive kendisi yapar. API’ye gitmez, ücreti yoktur.")
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         Toggle("Öndeki pencereyi de gönder", isOn: Binding { m.readsWindow } set: { m.setReadsWindow($0) }).toggleStyle(.checkbox)
         Text("Soru sorduğunda öndeki pencerenin metni de API’ye gider. Parola alanları okunmaz. Panelde her soru için kapatabilirsin.")
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
