@@ -95,7 +95,8 @@ private func collect(_ client: ClaudeClient) async -> ([ClaudeEvent], ClaudeFail
 /// Every model that ran is billed, also one that declined.
 @Test func countsAllModelsThatRan() throws {
     let line = #"data: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"input_tokens":10,"output_tokens":5,"iterations":[{"type":"message","input_tokens":12,"output_tokens":3},{"type":"fallback_message","input_tokens":10,"cache_read_input_tokens":2,"output_tokens":5}]}}"#
-    #expect(try ClaudeEvent.events(in: Data(line.utf8)) == [.usage(input: 24, output: 8), .stopped("end_turn")])
+    var stream = ClaudeStream()
+    #expect(try stream.events(in: Data(line.utf8)) == [.usage(input: 24, output: 8), .stopped("end_turn")])
 }
 
 @Test func reportsWhyThereIsNoAnswer() async {

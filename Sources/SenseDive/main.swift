@@ -49,6 +49,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.togglePanel = { [weak self] in self?.togglePanel() }
         if let meter { verify(meter); return }
         askPanel = AskPanel(model: model) { [weak self] in self?.closeAskPanel() }
+        model.showAskPanel = { [weak self] in self?.askPanel.reveal() }
         // The panel exists now, so the app can take its Dock icon and menus.
         NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
@@ -257,6 +258,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleAskPanel() { askPanel.isKeyWindow ? closeAskPanel() : askPanel.present() }
     private func closeAskPanel() {
         m.cancelListening()
+        // A step cannot wait for an answer that nobody can give.
+        if m.steps.request != nil { m.assistant.stop() }
         askPanel.orderOut(nil)
     }
     /// A short press opens or closes the panel. Holding the keys down listens until they are let go.

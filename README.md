@@ -35,11 +35,11 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Guided setup:** four steps from choosing what you want to hear to the first answer. The last step turns green by itself when an answer arrives
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
-- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Or hold the keys down and ask by speaking. It can also answer about the window in front, if you allow that. Off until you [add an API key](#ask-claude-from-a-panel)
+- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Or hold the keys down and ask by speaking. It can also answer about the window in front, and click and type there with your approval at every step, if you allow that. Off until you [add an API key](#ask-claude-from-a-panel)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
-- **Private by design:** the app never asks for Screen Recording. It asks for the Microphone only if you turn on spoken questions, and for Accessibility only if you turn on questions about the window in front. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
+- **Private by design:** the app never asks for Screen Recording. It asks for the Microphone only if you turn on spoken questions, and for Accessibility only if you turn on questions about the window in front. It changes nothing in other apps unless you turn that on too and approve each step. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
 
 ## How it works
 
@@ -195,15 +195,27 @@ Turn on **Send the window in front too** in the setup and allow SenseDive in Sys
 - The window is only read at the moment you send a question. Its text goes to the Claude API with that question and is not kept for later ones. The answers, which can repeat parts of it, are remembered as usual.
 - Only text is read, not pictures. If you have selected text, Claude is told so. A web page is read without the browser's own controls. At most 24,000 characters are sent, plus 8,000 of selected text, which adds to the cost of the question.
 - Password fields are never read, and neither are the windows of common password managers. Lines that look like a password, a code or a card number are left out. That filter cannot find everything, so turn the option off before you ask in front of something private.
-- macOS gives the Accessibility permission for the whole app, and it would also allow controlling other apps. SenseDive only uses it to read, and to ask apps built with Electron to describe their window.
+- macOS gives the Accessibility permission for the whole app, and it would also allow controlling other apps. SenseDive only uses it to read, to ask apps built with Electron to describe their window, and for the [steps that you approve](#let-claude-click-and-type).
 - Some apps describe little or none of their content to macOS. The panel then says that it found no text.
+
+### Let Claude click and type
+
+Turn on **Let Claude click and type in this window** in the setup, below the option for the window in front. Then ask for something, for example, "Write a short reply here". Claude says what it is about to do, and the panel asks you before every step. It shows the app, the name of the button or field as the app gives it, and the whole text that would be written.
+
+- Nothing is done until you click **Press** or **Write**. Return does not approve a step. **Cancel** or Esc ends the task.
+- Claude can press buttons and links, change checkboxes and options, and write in text fields of that one window. It cannot open menus, drag, press keys or use another app. It is limited to 10 steps for each question.
+- The panel adds a warning when a name sounds like sending, deleting or paying. Not every such button has a clear name, so read each step.
+- Fields that hide their text, and fields whose name suggests a password, a code or a card number, are not offered. Terminal apps, System Settings and apps for scripts can be read but not used.
+- If you go to another app or the window changes before you approve, the step is not done. The text of another window is not sent then.
+- After each step the new text of the window goes to the API, so a task with several steps costs more than a question.
+- Text in a window can try to mislead Claude into a wrong step. Your approval is the protection against that, so do not approve a step that you did not ask for.
 - After you build a new version, you may have to allow it again: remove SenseDive from that list and add it back.
 
 ### What you should know
 
 - **Models:** Haiku 5.5, the fastest, or Sonnet 5.6. If Sonnet declines a question for safety reasons, the API may let another Claude model answer it.
 - **Cost:** the panel shows an estimate for this month, and no question is sent once it reaches your monthly limit, 5 dollars unless you change it. The last question can go a little over. Only the Claude Console has the exact amount, so set a spending limit there too.
-- **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. If you turned it on, also the name, title and text of the window in front. Nothing else from your screen, other apps, Skydive or Claude Code is sent, and Claude cannot do anything on your Mac.
+- **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. If you turned it on, also the name, title and text of the window in front. If Claude may click and type there, also the names of its buttons and fields, and its new text after each step. Nothing else from your screen, other apps, Skydive or Claude Code is sent. Claude cannot do anything on your Mac except the steps that you approve.
 - **The key** is stored in your Mac's keychain only. macOS may ask for permission to read it after you build a new version, because the app is ad hoc signed.
 - Claude has no web access here, so it does not know recent news.
 
@@ -237,6 +249,7 @@ Turn on **Send the window in front too** in the setup and allow SenseDive in Sys
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDiveCore/ClaudeAPI.swift` | Requests to the Claude API and its streamed answers |
 | `Sources/SenseDive/AskPanel.swift` | The Claude panel |
+| `Sources/SenseDive/WindowSteps.swift` | Steps in the window in front, each after your approval |
 | `Sources/SenseDive/Listener.swift` | Spoken questions: microphone and speech recognition |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
 | `Tools/en.lproj/Localizable.strings` | English interface texts. The code holds the Turkish ones |
