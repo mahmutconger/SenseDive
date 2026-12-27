@@ -192,7 +192,7 @@ struct Console: View {
                 Slider(value:$m.volume,in:0.1...1,step:0.1).tint(Palette.green).accessibilityLabel("Ses düzeyi")
                     .help("Mac’in ses düzeyine göre. Sonraki okumada geçerli olur.")
                 Text(m.volume,format:.percent.precision(.fractionLength(0))).monospacedDigit().frame(width:44)
-                Button("Telaffuz…") { editsPronunciations = true }
+                Button("Telaffuz…") { editsPronunciations = true }.fixedSize()
             }
             HStack {
                 Toggle("Başka dildeki yanıtları o dilin sesiyle oku",isOn:$m.readsOtherLanguages).toggleStyle(.switch).controlSize(.small)
