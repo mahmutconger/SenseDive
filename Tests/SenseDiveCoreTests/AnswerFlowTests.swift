@@ -48,6 +48,13 @@ import SenseDiveCore
     let rest = try s.append("let y = 2\n```\nBu kadar.")
     #expect(rest == "Bu kadar.")
 }
+@Test func markedRefusedAnswerHasNoFurtherParts() {
+    let start = ContinuousClock.now
+    var flow = AnswerFlow()
+    flow.submitted(refused: true, at: start)
+    flow.submitted(refused: true, ends: true, at: start)
+    #expect(!flow.refused && !flow.follows(startedAt: start + .seconds(1)))
+}
 @Test func refusedPartKeepsTheAnswer() throws {
     var s = Session(mode: .both)
     _ = try s.submit("Giriş bilgileri aşağıda.")
