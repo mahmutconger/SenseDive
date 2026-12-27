@@ -21,8 +21,21 @@ enum FrontWindow {
         let text: WindowText
         fileprivate let window: Element
         fileprivate let elements: [Int: Element]
+        fileprivate let menu: Menu?
     }
-    enum Outcome: Sendable { case done, unclear, changed, elsewhere, failed }
+    /// The items of a menu that was opened and closed again.
+    struct Menu: Sendable {
+        fileprivate let button: Element
+        fileprivate let control: WindowControl
+        fileprivate let items: [ControlDetails]
+        func numbered(from first: Int) -> [WindowControl] {
+            items.enumerated().compactMap { WindowControl(id: first + $0, kind: .item, label: $1.label, value: $1.value, menu: control.label) }
+        }
+    }
+    enum Outcome: Sendable {
+        case done, unclear, changed, elsewhere, failed
+        case menu(Menu), noMenu
+    }
 
     static var isAllowed: Bool { AXIsProcessTrusted() }
     /// macOS shows how to allow it. Only the user can do that, in System Settings.
@@ -37,35 +50,40 @@ enum FrontWindow {
         canRead(app) && !onlyRead.contains(app.bundleIdentifier ?? "")
     }
     /// With `first`, the controls are listed too and numbered from there.
-    @MainActor static func read(_ app: NSRunningApplication, controlsFrom first: Int? = nil, limit: Int = WindowText.limit) async -> Reading? {
+    @MainActor static func read(_ app: NSRunningApplication, controlsFrom first: Int? = nil, menu: Menu? = nil, limit: Int = WindowText.limit) async -> Reading? {
         guard canRead(app) else { return nil }
         let first = canAct(in: app) ? first : nil
         let pid = app.processIdentifier, name = app.localizedName ?? ""
         return await Task.detached(priority: .userInitiated) {
-            if let reading = read(pid, name, first, limit) { return reading }
+            if let reading = read(pid, name, first, menu, limit) { return reading }
             // Apps built with Electron only describe their window after this. It is their documented switch for such tools.
             AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXManualAccessibility" as CFString, kCFBooleanTrue)
             try? await Task.sleep(for: .milliseconds(600))
-            return read(pid, name, first, limit)
+            return read(pid, name, first, menu, limit)
         }.value
     }
-    private static func read(_ pid: pid_t, _ name: String, _ first: Int?, _ limit: Int) -> Reading? {
+    private static func read(_ pid: pid_t, _ name: String, _ first: Int?, _ menu: Menu?, _ limit: Int) -> Reading? {
         let app = Element(AXUIElementCreateApplication(pid))
         guard let window = app.frontWindow else { return nil }
         let focused = app.element("AXFocusedUIElement")
         let selection = focused.flatMap { $0.isPassword ? nil : $0.string("AXSelectedText") } ?? ""
         let body = WindowReader.read(window, until: .now + patience)
         let controls = first.map { ControlReader.read(window, from: $0, until: .now + patience) } ?? []
+        let items = first.flatMap { menu?.numbered(from: (controls.last?.control.id ?? $0 - 1) + 1) } ?? []
         return WindowText(app: name, title: window.string("AXTitle") ?? "", selection: selection,
-                          body: body, controls: controls.map(\.control), limit: limit).map {
-            Reading(text: $0, window: window, elements: Dictionary(uniqueKeysWithValues: controls.map { ($0.control.id, $0.element) }))
+                          body: body, controls: controls.map(\.control), items: items, limit: limit).map {
+            Reading(text: $0, window: window, elements: Dictionary(uniqueKeysWithValues: controls.map { ($0.control.id, $0.element) }), menu: menu)
         }
     }
 
     /// Does one step that the user agreed to. Nothing happens if the window or the control is not the same any more.
     @MainActor static func perform(_ step: WindowStep, in app: NSRunningApplication, _ reading: Reading) async -> Outcome {
-        guard canAct(in: app), let element = reading.elements[step.control],
-              let control = reading.text.controls.first(where: { $0.id == step.control }), step.fits(control) else { return .changed }
+        guard canAct(in: app), let chosen = reading.text.control(step.control), step.fits(chosen) else { return .changed }
+        // An item is chosen by opening its menu again.
+        let menu = chosen.kind == .item ? reading.menu : nil
+        guard let element = menu?.button ?? reading.elements[step.control] else { return .changed }
+        let control = menu?.control ?? chosen
+        let place = reading.text.items.first.map { chosen.id - $0.id } ?? 0
         let pid = app.processIdentifier
         return await Task.detached(priority: .userInitiated) {
             let details = element.details()
@@ -75,6 +93,9 @@ enum FrontWindow {
             // A button that opens a dialog may only answer once the dialog is closed.
             AXUIElementSetMessagingTimeout(element.element, 2)
             switch step {
+            case .press where menu != nil: return await element.choose(chosen, before: place)
+            case .press where control.kind == .menu: return await element.look(control)
+            case .press where control.kind == .row: return element.select()
             case .press:
                 return switch AXUIElementPerformAction(element.element, "AXPress" as CFString) {
                 case .success: .done
@@ -130,7 +151,6 @@ enum FrontWindow {
             return string("AXValue")
         }
 
-        /// Menus are left out, because an open menu holds its app until it closes.
         func control(_ details: WindowDetails<Element>) -> ControlDetails? {
             let kind: WindowControl.Kind
             switch details.role {
@@ -139,6 +159,9 @@ enum FrontWindow {
             case "AXCheckBox": kind = .checkbox
             case "AXRadioButton": kind = .option
             case "AXTextField", "AXTextArea", "AXComboBox": kind = .field
+            case "AXPopUpButton", "AXMenuButton": kind = .menu
+            case "AXMenuItem": kind = .item
+            case "AXRow": kind = .row
             default: return nil
             }
             guard value("AXEnabled") as? Bool != false else { return nil }
@@ -148,10 +171,20 @@ enum FrontWindow {
                     ?? named(["AXPlaceholderValue", "AXHelp"]) ?? String(localized: "Adsız metin alanı")
                 return ControlDetails(kind: kind, label: label, value: details.text ?? "")
             }
+            if kind == .row {
+                guard canSet("AXSelected") || element("AXParent")?.canSet("AXSelectedRows") == true else { return nil }
+                return ControlDetails(kind: kind, label: Self.words(details.children, depth: 0) ?? "", value: value("AXSelected") as? Bool == true ? "selected" : "")
+            }
+            if kind == .menu {
+                guard canPress else { return nil }
+                // Without a name, it shows what is chosen.
+                let label = named(["AXDescription"]) ?? element("AXTitleUIElement")?.named(["AXValue", "AXTitle"]) ?? named(["AXTitle", "AXValue", "AXHelp"]) ?? ""
+                return ControlDetails(kind: kind, label: label, value: string("AXValue") ?? "")
+            }
             // The user closes and hides windows.
             guard !["AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"].contains(string("AXSubrole")), canPress else { return nil }
             let label = named(["AXTitle", "AXDescription"]) ?? Self.words(details.children, depth: 0) ?? named(["AXHelp"]) ?? ""
-            let state = [.checkbox, .option].contains(kind) ? (value("AXValue") as? Int).map { $0 == 0 ? "off" : "on" } : nil
+            let state = kind == .item ? named(["AXMenuItemMarkChar"]).map { _ in "on" } : [.checkbox, .option].contains(kind) ? (value("AXValue") as? Int).map { $0 == 0 ? "off" : "on" } : nil
             return ControlDetails(kind: kind, label: label, value: state ?? "")
         }
         private func named(_ names: [String]) -> String? {
@@ -160,16 +193,80 @@ enum FrontWindow {
         /// A link often has no name of its own, but holds a text or a picture that has one.
         private static func words(_ children: [Element], depth: Int) -> String? {
             guard depth < 4 else { return nil }
-            let parts = children.prefix(8).compactMap { $0.named(["AXValue", "AXTitle", "AXDescription"]) ?? words($0.details().children, depth: depth + 1) }
+            let parts = children.prefix(8).compactMap { child in
+                child.isPassword ? nil : child.named(["AXValue", "AXTitle", "AXDescription"]) ?? words(child.details().children, depth: depth + 1)
+            }
             return parts.isEmpty ? nil : parts.joined(separator: " ")
         }
-        private var canPress: Bool {
+        private var canPress: Bool { can("AXPress") }
+        private func can(_ action: String) -> Bool {
             var names: CFArray?
-            return AXUIElementCopyActionNames(element, &names) == .success && (names as? [String])?.contains("AXPress") == true
+            return AXUIElementCopyActionNames(element, &names) == .success && (names as? [String])?.contains(action) == true
         }
         private func canSet(_ name: String) -> Bool {
             var can = DarwinBoolean(false)
             return AXUIElementIsAttributeSettable(element, name as CFString, &can) == .success && can.boolValue
+        }
+        /// Selects this row and no other, so a later step does not reach more than the user saw.
+        func select() -> Outcome {
+            let table = element("AXParent")
+            let result = if let table, table.canSet("AXSelectedRows") {
+                AXUIElementSetAttributeValue(table.element, "AXSelectedRows" as CFString, [element] as CFArray)
+            } else {
+                AXUIElementSetAttributeValue(element, "AXSelected" as CFString, kCFBooleanTrue)
+            }
+            guard result == .success || result == .cannotComplete else { return .failed }
+            let others = (table?.value("AXSelectedRows") as? [CFTypeRef])?.count ?? 1
+            return value("AXSelected") as? Bool == true && others == 1 ? .done : .unclear
+        }
+
+        /// Reads the items of the menu that this button opens. It is closed again, as a click on the panel would do that anyway.
+        func look(_ control: WindowControl) async -> Outcome {
+            guard let menu = await openMenu() else { return .noMenu }
+            let items = MenuReader.items(of: menu, until: .now + patience).map(\.item)
+            await close(menu)
+            return items.isEmpty ? .noMenu : .menu(Menu(button: self, control: control, items: items))
+        }
+        func choose(_ item: WindowControl, before place: Int) async -> Outcome {
+            guard let menu = await openMenu() else { return .noMenu }
+            let items = MenuReader.items(of: menu, until: .now + patience)
+            guard let now = MenuReader.place(of: item.label, before: place, in: items.map(\.item.label)) else {
+                await close(menu)
+                return .changed
+            }
+            let chosen = items[now].element
+            AXUIElementSetMessagingTimeout(chosen.element, 2)
+            switch AXUIElementPerformAction(chosen.element, "AXPress" as CFString) {
+            case .success: return .done
+            case .cannotComplete: return .unclear
+            default:
+                await close(menu)
+                return .failed
+            }
+        }
+        /// The app may not answer before its menu closes, so nothing waits for that.
+        private func openMenu() async -> Element? {
+            // Some buttons do something else when they are pressed and only show their menu this way.
+            let action = string("AXRole") == "AXMenuButton" && can("AXShowMenu") ? "AXShowMenu" : "AXPress"
+            DispatchQueue.global(qos: .userInitiated).async { AXUIElementPerformAction(element, action as CFString) }
+            for _ in 0..<30 {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard let menu = shownMenu else { continue }
+                // Some menus are filled while they open.
+                try? await Task.sleep(for: .milliseconds(100))
+                return menu
+            }
+            return nil
+        }
+        private var shownMenu: Element? {
+            element("AXShownMenuUIElement") ?? (value("AXChildren") as? [CFTypeRef])?.lazy.compactMap(Self.element).first { $0.string("AXRole") == "AXMenu" }
+        }
+        private func close(_ menu: Element) async {
+            for _ in 0..<5 {
+                AXUIElementPerformAction(menu.element, "AXCancel" as CFString)
+                try? await Task.sleep(for: .milliseconds(100))
+                if shownMenu == nil { return }
+            }
         }
         func write(_ text: String, replaces: Bool) -> Outcome {
             let isFocused = value("AXFocused") as? Bool == true

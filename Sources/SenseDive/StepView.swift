@@ -22,13 +22,16 @@ struct StepView: View {
                     Text("Alandaki şu metin silinir: \(request.control.value)").font(.caption).foregroundStyle(Color.orange).lineLimit(2)
                 }
             }
+            if request.control.kind == .menu {
+                Text("Menü açılıp okunur ve kapatılır. Hiçbir şey seçilmez.").font(.caption).foregroundStyle(.secondary)
+            }
             if request.control.isRisky {
                 Label("Bu adım geri alınamayabilir.", systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(Color.orange)
             }
             HStack {
                 Spacer()
                 Button("Vazgeç") { decide(false) }
-                Button(writes ? "Yaz" : "Bas") { decide(true) }.buttonStyle(.borderedProminent).tint(request.control.isRisky ? Color.orange : Palette.green)
+                Button(action) { decide(true) }.buttonStyle(.borderedProminent).tint(request.control.isRisky ? Color.orange : Palette.green)
                     .disabled(!isReady)
             }
         }
@@ -39,7 +42,14 @@ struct StepView: View {
             isReady = true
         }
     }
-    private var writes: Bool { if case .write = request.step { true } else { false } }
+    private var action: LocalizedStringKey {
+        switch request.control.kind {
+        case .field: "Yaz"
+        case .menu: "Bak"
+        case .item, .row: "Seç"
+        case .button, .link, .checkbox, .option: "Bas"
+        }
+    }
     private var replaces: Bool { if case .write(_, _, true) = request.step { true } else { false } }
     private var question: String {
         let label = request.control.label
@@ -47,6 +57,9 @@ struct StepView: View {
         case .button: String(localized: "“\(label)” düğmesine basılsın mı?")
         case .link: String(localized: "“\(label)” bağlantısı açılsın mı?")
         case .checkbox: String(localized: "“\(label)” kutusu değiştirilsin mi?")
+        case .menu: String(localized: "“\(label)” menüsüne bakılsın mı?")
+        case .item: String(localized: "“\(request.control.menu)” menüsünden “\(label)” seçilsin mi?")
+        case .row: String(localized: "“\(label)” satırı seçilsin mi?")
         case .option: String(localized: "“\(label)” seçilsin mi?")
         case .field: replaces ? String(localized: "“\(label)” alanına şu metin yazılsın mı?") : String(localized: "“\(label)” alanına şu metin eklensin mi?")
         }

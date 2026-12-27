@@ -26,22 +26,25 @@ public struct WindowText: Equatable, Sendable {
     public let body: String
     /// Empty unless Claude may act in the window.
     public let controls: [WindowControl]
+    /// Of the menu that was looked at last.
+    public let items: [WindowControl]
     /// Only the beginning was taken.
     public let isCut: Bool
 
     /// Nil if there is nothing to send.
-    public init?(app: String, title: String, selection: String, body: String, controls: [WindowControl] = [], limit: Int = Self.limit) {
+    public init?(app: String, title: String, selection: String, body: String, controls: [WindowControl] = [], items: [WindowControl] = [], limit: Int = Self.limit) {
         let selected = Self.clean(selection), text = Self.clean(body)
-        guard !(selected + text).isEmpty || !controls.isEmpty else { return nil }
+        guard !(selected + text).isEmpty || !(controls + items).isEmpty else { return nil }
         self.app = Self.clean(app)
         self.title = String(Self.clean(title).prefix(300))
         self.selection = String(selected.prefix(Self.selectionLimit))
         self.body = String(text.prefix(limit))
-        self.controls = controls
+        (self.controls, self.items) = (controls, items)
         isCut = selected.count > Self.selectionLimit || text.count > limit
     }
-    public var count: Int { selection.count + body.count + list.count }
-    private var list: String { controls.map(\.line).joined(separator: "\n") }
+    public var count: Int { selection.count + body.count + Self.list(controls).count + Self.list(items).count }
+    private static func list(_ controls: [WindowControl]) -> String { controls.map(\.line).joined(separator: "\n") }
+    public func control(_ id: Int) -> WindowControl? { (controls + items).first { $0.id == id } }
 
     /// The question comes last, after the text that it is about.
     public func prompt(for question: String) -> String { described + "\n\n" + question }
@@ -51,7 +54,8 @@ public struct WindowText: Equatable, Sendable {
         if !selection.isEmpty { parts.append("<selected_text>\n\(selection)\n</selected_text>") }
         if !body.isEmpty { parts.append("<text>\n\(body)\n</text>") }
         if isCut { parts.append("The text was too long, so only its beginning is here.") }
-        if !controls.isEmpty { parts.append("<controls>\n\(list)\n</controls>") }
+        if !controls.isEmpty { parts.append("<controls>\n\(Self.list(controls))\n</controls>") }
+        if let menu = items.first?.menu { parts.append("<menu>\nItems of the menu \(menu), which is closed again:\n\(Self.list(items))\n</menu>") }
         return (parts + ["</window>"]).joined(separator: "\n")
     }
 
