@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- More Turkish reading rules: dollars, euros and pounds, amounts such as "5 milyon TL", file sizes and speeds, minutes and seconds, Roman numerals as in "XIX. yüzyıl", and ranges as in "2019-2023 arasında".
 - Claude Code answers can have their own voice for each language. By default they use the same one.
 - A stopped answer can go on from the sentence where it stopped, also after the audio device changed. "Read again" still starts from the beginning.
 - Read from any sentence by right-clicking it in the settings window.
