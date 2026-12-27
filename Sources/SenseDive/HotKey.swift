@@ -10,11 +10,13 @@ final class HotKey {
     private var shortcut: Shortcut
     private let id: EventHotKeyID
     private let action: () -> Void
+    private let released: (() -> Void)?
 
     /// Each shortcut needs its own number.
-    init(_ number: UInt32, _ shortcut: Shortcut, action: @escaping () -> Void) {
+    init(_ number: UInt32, _ shortcut: Shortcut, released: (() -> Void)? = nil, action: @escaping () -> Void) {
         self.shortcut = shortcut
         self.action = action
+        self.released = released
         id = EventHotKeyID(signature: 0x5344_6976, id: number) // 'SDiv'
     }
 
@@ -38,21 +40,21 @@ final class HotKey {
     @discardableResult func register() -> Bool {
         guard key == nil else { return true }
         if handler == nil {
-            var type = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            let types = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
             let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, context in
                 var pressed = EventHotKeyID()
                 guard let context, GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
                                                      nil, MemoryLayout<EventHotKeyID>.size, nil, &pressed) == noErr
                 else { return OSStatus(eventNotHandledErr) }
                 let hotKey = Unmanaged<HotKey>.fromOpaque(context).takeUnretainedValue()
-                let number = pressed.id
+                let number = pressed.id, isDown = GetEventKind(event) == UInt32(kEventHotKeyPressed)
                 return MainActor.assumeIsolated {
                     // Every shortcut hears about every press, so the others pass it on.
                     guard hotKey.id.id == number else { return OSStatus(eventNotHandledErr) }
-                    hotKey.action()
+                    if isDown { hotKey.action() } else { hotKey.released?() }
                     return noErr
                 }
-            }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
+            }, types.count, types, Unmanaged.passUnretained(self).toOpaque(), &handler)
             guard status == noErr else { return false }
         }
         return RegisterEventHotKey(UInt32(shortcut.code), UInt32(shortcut.modifiers), id,

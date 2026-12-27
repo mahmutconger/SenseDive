@@ -21,7 +21,7 @@ final class Assistant: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var lastAnswer: Date?
     /// A new question was asked, so what is being read now stops.
-    var asked: () -> Void = {}
+    var asked: (ContinuousClock.Instant) -> Void = { _ in }
     /// Gets the answer so far, up to its last finished sentence. Returns false if it was refused.
     var show: (String) -> Bool = { _ in false }
     var ended: () -> Void = {}
@@ -57,7 +57,8 @@ final class Assistant: ObservableObject {
         hasKey = Keychain.hasKey
     }
 
-    func ask() {
+    /// `start` is when the user finished the question, for the time until speech.
+    func ask(since start: ContinuousClock.Instant = .now) {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         stop()
@@ -69,7 +70,7 @@ final class Assistant: ObservableObject {
         usage = ClaudeUsage()
         usedModel = model
         isAnswering = true
-        asked()
+        asked(start)
         let request = ClaudeRequest(model: model, turns: turns + [.user(text)])
         task = Task { [weak self] in await self?.follow(request) }
     }

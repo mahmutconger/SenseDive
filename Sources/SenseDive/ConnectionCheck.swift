@@ -120,6 +120,7 @@ struct AssistantCheck: View {
                 CheckRow(state: .done, text: "Claude’un son yanıtı \(date.formatted(date: .omitted, time: .standard)) geldi.")
             } else {
                 CheckRow(state: .waiting, text: "\(m.shortcut(for: .ask).title) ile paneli aç ve bir soru sor.")
+                if m.canListen { Text("Konuşarak sormak için tuşları basılı tut, sorunu söyle ve bırak.").font(.caption).foregroundStyle(.secondary) }
             }
             if let last = m.askTimes.last, let median = m.askTimes.median {
                 Text("Sorudan okumanın başlamasına: son \(last.inSeconds), genelde \(median.inSeconds)").font(.caption).foregroundStyle(.secondary)

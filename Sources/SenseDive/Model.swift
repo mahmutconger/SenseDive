@@ -81,11 +81,22 @@ final class Model: ObservableObject {
     @Published var usesAskPanel: Bool {
         didSet {
             store?.set(usesAskPanel, forKey: "askPanel")
-            if !usesAskPanel { assistant.forget() }
+            if !usesAskPanel {
+                assistant.forget()
+                listener.cancel()
+            }
             shortcutChanged()
         }
     }
     let assistant: Assistant
+    /// Questions can also be spoken. Off until the user turns it on, because it needs the microphone.
+    @Published private(set) var asksBySpeaking: Bool { didSet { store?.set(asksBySpeaking, forKey: "askBySpeaking") } }
+    /// Why it could not be turned on, and whether that is still being tried.
+    @Published private(set) var speakingProblem: String?
+    @Published private(set) var preparesSpeaking = false
+    let listener = Listener()
+    /// What was typed before the user began to speak.
+    private var typedBefore = ""
     /// The answer to the newest question. Nil until its first sentence is there.
     @Published private var askedID: Int?
     var askedAnswer: Answer? { (session.answers + session.waiting).first { $0.id == askedID } }
@@ -227,6 +238,7 @@ final class Model: ObservableObject {
         readsClaudeDesktop = prefs?.bool(forKey: "claudeDesktop") ?? false
         usesAskPanel = prefs?.bool(forKey: "askPanel") ?? false
         assistant = Assistant(store: prefs)
+        asksBySpeaking = prefs?.bool(forKey: "askBySpeaking") ?? false
         // The offline check always reads Turkish.
         readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
@@ -238,7 +250,7 @@ final class Model: ObservableObject {
             self?.mark(place)
         }
         speaker.completed = { [weak self] end in self?.playbackEnded(end) }
-        assistant.asked = { [weak self] in self?.questionAsked() }
+        assistant.asked = { [weak self] in self?.questionAsked(since: $0) }
         assistant.show = { [weak self] in self?.receiveAsked($0) ?? false }
         assistant.ended = { [weak self] in self?.questionEnded() }
         voices = Self.installedVoices()
@@ -404,7 +416,7 @@ final class Model: ObservableObject {
             }
         }
         // The user waits for the answer to a question, so others come after it.
-        if source.sendsWholeAnswers, source != .ask, assistant.isAnswering, askedID == nil { return hold(text, from: source) }
+        if source.sendsWholeAnswers, source != .ask, listener.isOn || (assistant.isAnswering && askedID == nil) { return hold(text, from: source) }
         // A newer turn of the same session replaces the older one. Texts from Claude Desktop may belong to different chats.
         if source.sendsWholeAnswers, readsAnswer, session.current?.source != source || source == .claudeDesktop { return hold(text, from: source) }
         do {
@@ -440,11 +452,67 @@ final class Model: ObservableObject {
             showsPrevious = session.last != nil
         }
     }
-    private func questionAsked() {
+    private func questionAsked(since start: ContinuousClock.Instant) {
         stop()
         resetNotices()
         askedID = nil
-        askedAt = .now
+        askedAt = start
+    }
+    /// Turning it on asks for the microphone, and downloads the files of the main language if they are missing.
+    func setAsksBySpeaking(_ on: Bool) {
+        speakingProblem = nil
+        guard on else {
+            asksBySpeaking = false
+            return listener.cancel()
+        }
+        guard !preparesSpeaking else { return }
+        preparesSpeaking = true
+        Task {
+            defer { preparesSpeaking = false }
+            guard await Listener.askPermission() else {
+                speakingProblem = String(localized: "Mikrofon izni kapalı. Sistem Ayarları’ndaki Gizlilik ve Güvenlik bölümünden açabilirsin.")
+                return
+            }
+            guard await Listener.prepare(spokenLanguage) else {
+                speakingProblem = String(localized: "Ana dilin için konuşma dosyaları alınamadı.")
+                return
+            }
+            asksBySpeaking = true
+        }
+    }
+    private var spokenLanguage: String { voice(in: language)?.language ?? language.rawValue }
+    var canListen: Bool { usesAskPanel && asksBySpeaking && assistant.hasKey }
+    /// What is being read stops, so the microphone does not hear it.
+    func listen() {
+        guard canListen, !listener.isOn else { return }
+        guard Listener.isAllowed else {
+            listener.problem = String(localized: "Mikrofon izni kapalı")
+            return
+        }
+        assistant.stop()
+        stop()
+        typedBefore = assistant.draft
+        listener.start(spokenLanguage, heard: { [weak self] in
+            guard let self else { return }
+            assistant.draft = SpokenText.join(typedBefore, $0)
+        }, timeUp: { [weak self] in self?.finishListening(asks: false) })
+    }
+    /// The question is sent right away, unless nobody ended it.
+    func finishListening(asks: Bool = true) {
+        guard listener.isOn else { return }
+        let released = ContinuousClock.now
+        Task {
+            guard let text = await listener.finish() else { return questionEnded() }
+            assistant.draft = SpokenText.join(typedBefore, text)
+            if asks { assistant.ask(since: released) } else { questionEnded() }
+        }
+    }
+    /// Only what was typed stays.
+    func cancelListening() {
+        guard listener.isOn else { return }
+        listener.cancel()
+        assistant.draft = typedBefore
+        questionEnded()
     }
     /// Takes the answer so far and reads what is new. Returns false if it was refused.
     private func receiveAsked(_ text: String) -> Bool {
@@ -795,6 +863,7 @@ final class Model: ObservableObject {
         eraseDraft()
     }
     func clear() {
+        listener.cancel()
         assistant.forget()
         askedID = nil
         stop()

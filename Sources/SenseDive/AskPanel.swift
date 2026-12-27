@@ -21,7 +21,7 @@ final class AskPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        let host = NSHostingView(rootView: AskView(m: model, assistant: model.assistant, close: close, resized: { [weak self] in self?.fit($0) }))
+        let host = NSHostingView(rootView: AskView(m: model, assistant: model.assistant, listener: model.listener, close: close, resized: { [weak self] in self?.fit($0) }))
         host.sizingOptions = []
         contentView = host
     }
@@ -41,6 +41,7 @@ final class AskPanel: NSPanel {
 struct AskView: View {
     @ObservedObject var m: Model
     @ObservedObject var assistant: Assistant
+    @ObservedObject var listener: Listener
     let close: () -> Void
     let resized: (Double) -> Void
     @FocusState private var focused: Bool
@@ -52,7 +53,12 @@ struct AskView: View {
                     .accessibilityHidden(true)
                 TextField("Claude’a sor", text: $assistant.draft, prompt: Text("Claude’a sor…"), axis: .vertical)
                     .textFieldStyle(.plain).font(.system(size: 16)).lineLimit(1...5)
-                    .focused($focused).onSubmit(assistant.ask)
+                    .focused($focused).onSubmit(submit)
+                if m.canListen {
+                    Button { listener.isOn ? m.finishListening() : m.listen() } label: {
+                        Image(systemName: listener.isOn ? "mic.fill" : "mic").foregroundStyle(listener.state == .listening ? Color.red : Color.secondary).font(.title3)
+                    }.accessibilityLabel(listener.isOn ? "Dinlemeyi bitir ve sor" : "Konuşarak sor").help(listener.isOn ? "Dinlemeyi bitir ve sor" : "Konuşarak sor")
+                }
                 if assistant.isAnswering || m.speaking {
                     Button(action: stop) { Image(systemName: "stop.circle.fill").foregroundStyle(Color.orange).font(.title3) }
                         .accessibilityLabel("Durdur").help("Durdur")
@@ -73,7 +79,7 @@ struct AskView: View {
                 }
             }
             HStack(spacing: 6) {
-                Text(status).foregroundStyle(assistant.problem == nil ? Color.secondary : Color.orange).lineLimit(1)
+                Text(status).foregroundStyle(problem == nil || listener.isOn ? Color.secondary : Color.orange).lineLimit(1)
                 if !assistant.hasKey { Button("Kurulum…", action: m.openSetup).controlSize(.small) }
                 Spacer()
                 if assistant.hasConversation {
@@ -90,17 +96,31 @@ struct AskView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Palette.green.opacity(0.4)))
         .onGeometryChange(for: Double.self, of: { Double($0.size.height) }, action: resized)
         .frame(maxHeight: .infinity, alignment: .top)
-        .onExitCommand { if assistant.isAnswering || m.speaking { stop() } else { close() } }
+        .onExitCommand { if listener.isOn { m.cancelListening() } else if assistant.isAnswering || m.speaking { stop() } else { close() } }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) {
             if $0.object is AskPanel { focused = true }
         }
     }
+    private var problem: String? { listener.problem ?? assistant.problem }
     private var status: String {
-        if let problem = assistant.problem { return problem }
+        switch listener.state {
+        case .off: break
+        case .starting: return String(localized: "Mikrofon açılıyor…")
+        case .listening: return String(localized: "Dinliyor…")
+        case .finishing: return String(localized: "Yazıya dökülüyor…")
+        }
+        if let problem { return problem }
         if !assistant.hasKey { return String(localized: "API anahtarı gerekiyor") }
         if m.speaking { return m.status }
         if assistant.isAnswering { return String(localized: "Claude yanıtlıyor…") }
-        return assistant.question == nil ? String(localized: "Sormak için Return, kapatmak için Esc") : m.status
+        guard assistant.question == nil else { return m.status }
+        return m.canListen ? String(localized: "Yaz ya da \(m.shortcut(for: .ask).title) basılıyken konuş")
+            : String(localized: "Sormak için Return, kapatmak için Esc")
+    }
+    private func submit() {
+        if listener.isOn { return m.finishListening() }
+        listener.problem = nil
+        assistant.ask()
     }
     private func stop() {
         assistant.stop()

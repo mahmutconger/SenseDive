@@ -104,7 +104,7 @@ private struct ConnectStep: View {
             }
             if m.usesAskPanel {
                 part(String(localized: "Claude paneli"), "Bir API anahtarı gerekir, sorular API hesabından ücretlendirilir. Anahtarın yalnızca bu Mac’in Anahtar Zinciri’nde durur.") {
-                    AssistantSetup(assistant: m.assistant)
+                    AssistantSetup(m: m, assistant: m.assistant)
                 }
             }
         }
@@ -131,6 +131,7 @@ private struct ConnectStep: View {
 }
 
 private struct AssistantSetup: View {
+    @ObservedObject var m: Model
     @ObservedObject var assistant: Assistant
     @State private var key = ""
     @State private var refused = false
@@ -158,6 +159,13 @@ private struct AssistantSetup: View {
                 ForEach(Assistant.limits, id: \.self) { Text(Assistant.dollars($0)).tag($0) }
             }.fixedSize()
         }
+        HStack {
+            Toggle("Konuşarak da sor", isOn: Binding { m.asksBySpeaking || m.preparesSpeaking } set: { m.setAsksBySpeaking($0) }).toggleStyle(.checkbox)
+            if m.preparesSpeaking { ProgressView().controlSize(.small) }
+        }
+        Text("Kısayolu basılı tutarken konuşursun. Ses yazıya bu Mac’te dökülür, saklanmaz ve gönderilmez. macOS gerekirse dil dosyalarını Apple’dan indirir.")
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        if let problem = m.speakingProblem { CheckRow(state: .problem, text: LocalizedStringKey(problem)) }
     }
     private func save() {
         refused = !assistant.save(key: key)
