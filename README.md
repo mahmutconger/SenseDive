@@ -30,9 +30,9 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Open at login:** off by default. SenseDive then waits in the menu bar, and the panel appears when Skydive opens
 - **English and Turkish interface:** follows your Mac's language. To choose one for SenseDive only, open System Settings → General → Language & Region → Applications
 - **Your layout:** the panel stays where you put it, and the answer text can be made larger or smaller
-- **Response times:** the setup window shows how long Skydive took to type the answer and how long it took until speech began
+- **Response times:** the setup shows how long Skydive took to type the answer and how long it took until speech began
 - **Mute:** stop automatic reading for 30 minutes, one hour or two hours, from the settings or the menu bar. New answers are kept, and you can still play one yourself
-- **Connection check:** the setup windows show live whether an answer has arrived
+- **Guided setup:** four steps from choosing what you want to hear to the first answer. The last step turns green by itself when an answer arrives
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
 - **Lists and headings** are read line by line, with a pause after each
@@ -69,6 +69,10 @@ open .build/SenseDive.app
 
 Releases are source only for now. The local build is ad hoc signed and is not notarized by Apple.
 
+## Setup
+
+The setup opens at the first launch. Later, select **Setup…** in the settings. It asks what you want to hear, helps you connect it, lets you try a voice and then waits for the first answer. The sections below describe each connection in detail.
+
 ## Set up Skydive
 
 Skydive has [its own custom instructions](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). Open **Skydive settings** in the ChatGPT app and select **Edit** next to **Custom instructions**. ChatGPT's general custom instructions are a different field and may not reach Skydive.
@@ -86,7 +90,7 @@ While the SenseDive panel is visible, type every final answer into SenseDive's "
 
 The app removes the `[son]` mark. If an answer arrives without it after others had it, the panel says that the answer may be incomplete. Older instructions without the mark keep working.
 
-**Setup** in the SenseDive settings shows when an answer arrives and whether it had the mark. If nothing arrives, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
+The last step of the setup shows when an answer arrives and whether it had the mark. If nothing arrives, ask Skydive what your custom instructions say about SenseDive. If it does not know, the paragraph is in the wrong place.
 
 Then keep the panel visible and ask Skydive a question. **If Skydive's microphone is on, use headphones** so it does not hear the spoken answer. If more than three answers arrive within a minute and you are not on wired headphones, SenseDive keeps the next one without reading it. Press **Read again** to go on.
 
@@ -94,26 +98,50 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 
 This is optional and works without Skydive. It uses the [Stop hook](https://code.claude.com/docs/en/hooks#stop), which gives SenseDive the final answer of a finished turn. No extra model request is made.
 
-1. In the SenseDive settings, select **Claude Code…** and copy the text.
-2. Add it to `~/.claude/settings.json`, or to `.claude/settings.local.json` in one project. If the file has a `hooks` section, add the `Stop` part inside it. SenseDive never edits these files.
-3. Turn on **Also read Claude Code answers**. The menu bar has the same switch.
+1. In the setup, select **Claude Code**. SenseDive then writes a small plugin to its own folder, `~/Library/Application Support/SenseDive`.
+2. Copy the command and run it in Terminal:
 
-**Check connection** in the same window sends a made-up answer through the hook's command. It does not check the entry in the settings file. For that, ask Claude Code a question and watch the line below it.
+   ```sh
+   claude plugin install sensedive --marketplace "$HOME/Library/Application Support/SenseDive/claude-code"
+   ```
+
+3. Start a new session, or run `/reload-plugins` in an open one.
+
+**Check SenseDive** in the last step sends a made-up answer through the plugin's command. It does not check whether Claude Code has the plugin. For that, ask Claude Code a question and watch the line below it. The menu bar can switch the reading off and on.
 
 - Subagents, errors and turns that another Stop hook keeps going are not read.
 - An answer that arrives while another one is read waits, unless it is from the same session. Press **Read waiting answer** or Control-Shift-Space.
 - Nothing is received while SenseDive is closed, the display is asleep or the screen is locked. Such answers are not read later.
 - Scripts that run `claude -p` trigger the hook too.
-- If you move the app, copy the text again. To disconnect, remove the entry from the settings file.
+- If you move the app, open it once from its new place.
+- To disconnect, run `claude plugin uninstall sensedive@sensedive` and `claude plugin marketplace remove sensedive`.
 
 ## Connect Claude Desktop
 
 This is optional. SenseDive works as a local [MCP](https://modelcontextprotocol.io) server with a single tool, `speak_response`. Claude calls it when you ask to hear an answer.
 
-1. In the SenseDive settings, select **Claude Desktop…** and copy the text.
-2. In the Claude app, go to **Settings → Developer → Edit Config** and add it. If the file has an `mcpServers` section, add only the `sensedive` part inside it. SenseDive never edits this file.
-3. Turn on **Read texts that Claude Desktop sends**, then quit and reopen the Claude app.
-4. End a question with "read your answer with SenseDive".
+1. In the setup, select **Claude Desktop** and then **Add to Claude**. The Claude app shows the extension and asks before it installs it.
+2. End a question with "read your answer with SenseDive". Claude may ask whether it can use the tool.
+
+SenseDive does not change Claude's settings itself. The extension only starts the SenseDive app on your Mac. To remove it, open **Settings → Extensions** in the Claude app.
+
+<details>
+<summary>Without the extension</summary>
+
+Select **Claude Desktop** in the setup, then go to **Settings → Developer → Edit Config** in the Claude app and add this. If the file has an `mcpServers` section, add only the `sensedive` part inside it. Quit and reopen the Claude app.
+
+```json
+{
+  "mcpServers": {
+    "sensedive": {
+      "command": "/bin/sh",
+      "args": ["-c", "exec /bin/sh \"$HOME/Library/Application Support/SenseDive/connect.sh\" --mcp"]
+    }
+  }
+}
+```
+
+</details>
 
 - Claude decides whether to call the tool and may change the words slightly. SenseDive cannot see your chats.
 - A text can have up to 4,000 characters. At most five are accepted in a minute.

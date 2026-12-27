@@ -41,12 +41,9 @@ private struct Header: View {
 struct Console: View {
     @ObservedObject var m: Model
     @State private var setup = false
-    @State private var copied = false
     @State private var editsPronunciations = false
     @State private var editsVoices = false
     @State private var editsShortcuts = false
-    @State private var connectsClaudeCode = false
-    @State private var connectsClaudeDesktop = false
 
     var body: some View {
         VStack(spacing:0) {
@@ -71,11 +68,7 @@ struct Console: View {
                 choices
                 speechSettings
                 reply
-                HStack {
-                    Toggle("Skydive açılınca paneli göster",isOn:$m.autoShow).toggleStyle(.switch).controlSize(.small)
-                    Spacer()
-                    Button("Kurulum",systemImage:"questionmark.circle") { setup = true }
-                }
+                Toggle("Skydive açılınca paneli göster",isOn:$m.autoShow).toggleStyle(.switch).controlSize(.small)
                 HStack {
                     Toggle("Her yerde \(m.shortcut(for:.pause).title) ile duraklat",isOn:$m.shortcut).toggleStyle(.switch).controlSize(.small)
                         .help("Aynı tuş devam ettirir, okuma bitmişse yeniden okur. Okuma sürerken \(m.shortcut(for:.previous).title) önceki, \(m.shortcut(for:.next).title) sonraki cümleye geçer.")
@@ -84,13 +77,11 @@ struct Console: View {
                 }
                 .sheet(isPresented:$editsShortcuts) { ShortcutsSheet(m:m) }
                 HStack {
-                    Text("Claude yanıtları")
+                    Text("Bağlantılar")
+                    if m.hasSource { Text(verbatim:sources).foregroundStyle(.secondary) } else { Text("Yok").foregroundStyle(.secondary) }
                     Spacer()
-                    Button { connectsClaudeCode = true } label: { connection("Claude Code…",isOn:m.readsClaudeCode) }
-                    Button { connectsClaudeDesktop = true } label: { connection("Claude Desktop…",isOn:m.readsClaudeDesktop) }
-                        .sheet(isPresented:$connectsClaudeDesktop) { ClaudeDesktopSheet(m:m) }
+                    Button("Kurulum…",systemImage:"checklist") { setup = true }
                 }
-                .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet(m:m) }
                 HStack {
                     Toggle("Oturum açılınca SenseDive’ı başlat",isOn:Binding(get:{ m.loginItem != .off },set:{ m.openAtLogin($0) })).toggleStyle(.switch).controlSize(.small)
                     Spacer()
@@ -101,28 +92,13 @@ struct Console: View {
                 outputNote.font(.callout)
             }.padding(.horizontal,22).padding(.vertical,18)
         }.frame(width:516).background(Color(nsColor:.windowBackgroundColor))
-        .sheet(isPresented:$setup) {
-            VStack(alignment:.leading,spacing:16) {
-                Text("Skydive ile kullan").font(.title2.bold())
-                Text("1. ChatGPT uygulamasında Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve bu metni sona bir kez ekle. ChatGPT’nin genel özel talimatları Skydive için geçerli olmayabilir.")
-                Text(Model.instructions).font(.callout).lineSpacing(3).textSelection(.enabled)
-                    .padding(12).background { RoundedRectangle(cornerRadius:10).fill(Color(nsColor: .controlBackgroundColor)) }
-                Button(copied ? "Talimat kopyalandı" : "Talimatı kopyala") {
-                    NSPasteboard.general.clearContents()
-                    copied = NSPasteboard.general.setString(Model.instructions, forType:.string)
-                }
-                Text("2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir.")
-                Text("3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir.")
-                Text("4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil.").foregroundStyle(.secondary)
-                Divider()
-                SkydiveCheck(m:m)
-                HStack { Spacer(); Button("Tamam") { setup = false; copied = false }.keyboardShortcut(.defaultAction) }
-            }.padding(24).frame(width:465)
-        }
+        .sheet(isPresented:$setup,onDismiss:m.setupClosed) { SetupSheet(m:m) }
+        .onAppear { setup = m.needsSetup }
     }
-    /// The switch is in the window that the button opens.
-    @ViewBuilder private func connection(_ title: LocalizedStringKey, isOn: Bool) -> some View {
-        if isOn { Label(title,systemImage:"checkmark").accessibilityValue("Açık") } else { Text(title) }
+    /// What the setup connects, by name.
+    private var sources: String {
+        let names = [m.usesSkydive ? "Skydive" : nil,m.readsClaudeDesktop ? "Claude Desktop" : nil,m.readsClaudeCode ? "Claude Code" : nil]
+        return names.compactMap { $0 }.formatted(.list(type:.and,width:.narrow))
     }
     @ViewBuilder private var outputNote: some View {
         switch m.output {

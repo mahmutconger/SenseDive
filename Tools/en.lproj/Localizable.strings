@@ -82,8 +82,6 @@
 "Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
 "Her yerde %@ ile duraklat" = "Pause in any app with %@";
-"Claude yanıtları" = "Claude answers";
-"Açık" = "On";
 "Aynı tuş devam ettirir, okuma bitmişse yeniden okur. Okuma sürerken %@ önceki, %@ sonraki cümleye geçer." = "The same keys resume, or read again after the end. While reading, %@ goes to the previous sentence and %@ to the next.";
 "Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
 "Sistem Ayarları’nda onayla" = "Approve in System Settings";
@@ -127,24 +125,15 @@
 
 /* Claude Code */
 "Claude Code yanıtlarını da oku" = "Also read Claude Code answers";
-"Claude Code…" = "Claude Code…";
 "Claude Code bağlantısı açılamadı" = "Could not open the Claude Code connection";
 "Yeni yanıt bekliyor" = "A new answer is waiting";
 "Bekleyeni oku" = "Read waiting answer";
-"Claude Code ile kullan" = "Use with Claude Code";
-"1. Bu metni ~/.claude/settings.json dosyasına ekle. Tek bir proje için o projedeki .claude/settings.local.json dosyasını kullan. Dosyada “hooks” bölümü varsa “Stop” kısmını onun içine ekle." = "1. Add this text to ~/.claude/settings.json. For a single project, use .claude/settings.local.json in that project. If the file already has a “hooks” section, add the “Stop” part inside it.";
-"Metni kopyala" = "Copy text";
-"Metin kopyalandı" = "Text copied";
-"2. Claude Code bir işi bitirdiğinde son yanıtı okunur. Ara adımlar, alt ajanlar ve hatalar okunmaz." = "2. When Claude Code finishes a turn, its final answer is read. Intermediate steps, subagents and errors are not.";
-"3. Başka bir yanıt okunuyorsa yeni yanıt bekler. “Bekleyeni oku” ile dinlersin." = "3. If another answer is being read, the new one waits. Hear it with “Read waiting answer”.";
-"SenseDive kapalıyken veya ekran kilitliyken yanıt alınmaz. Uygulamayı taşırsan metni yeniden kopyala." = "Nothing is received while SenseDive is closed or the screen is locked. If you move the app, copy the text again.";
 
 /* Voice for each source */
 "Genel ses" = "General voice";
 "Aynı ses" = "Same voice";
 "Claude Code sesi" = "Claude Code voice";
 "Claude Code sesini dene" = "Try the Claude Code voice";
-"Farklı bir sesle okutmak için ayarlardaki “Diller…” penceresini aç." = "To use a different voice, open “Languages…” in the settings.";
 
 /* Continue */
 "Kaldığı cümleden devam et" = "Continue from that sentence";
@@ -152,15 +141,8 @@
 "Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç." = "To start at a sentence, right-click it and choose “Read from here”.";
 
 /* Claude Desktop */
-"Claude Desktop…" = "Claude Desktop…";
 "Claude Desktop bağlantısı açılamadı" = "Could not open the Claude Desktop connection";
-"Claude Desktop ile kullan" = "Use with Claude Desktop";
-"1. Claude uygulamasında Settings, Developer, Edit Config yolunu izle ve bu metni açılan dosyaya ekle. Dosyada “mcpServers” bölümü varsa yalnızca “sensedive” kısmını onun içine ekle." = "1. In the Claude app, go to Settings, Developer, Edit Config and add this text to the file. If it already has an “mcpServers” section, add only the “sensedive” part inside it.";
-"2. Claude uygulamasını tamamen kapatıp yeniden aç. Sonra sorunun sonuna “yanıtını SenseDive ile oku” yaz." = "2. Quit the Claude app completely and open it again. Then end a question with “read your answer with SenseDive”.";
-"Claude yalnızca okunmasını istediğin metni gönderir. Aracı atlayabilir veya metni biraz değiştirebilir. Sohbetlerin SenseDive’a açılmaz." = "Claude sends only the text you want to hear. It may skip the tool or change the words slightly. SenseDive cannot see your chats.";
-"Claude Desktop’ın gönderdiği metinleri oku" = "Read texts that Claude Desktop sends";
 "Claude Desktop’tan son metin %@ geldi." = "Claude Desktop last sent a text at %@.";
-"Claude Desktop’tan henüz metin gelmedi." = "Nothing from Claude Desktop yet.";
 
 /* Volume and text size */
 "Ses düzeyi" = "Volume";
@@ -193,26 +175,44 @@
 "Yanıtlar bu süre boyunca kendiliğinden okunmaz." = "Answers are not read by themselves during this time.";
 
 /* Connection check */
-"Bağlantı denemesi" = "Connection check";
-"Bağlantıyı dene" = "Check connection";
 "Panele son yanıt %@ geldi." = "The panel last got an answer at %@.";
 "Panele son yanıt %@ geldi, sonunda [son] yoktu. Özel talimat eski olabilir." = "The panel last got an answer at %@, without [son] at the end. The custom instruction may be outdated.";
 "Panele henüz yanıt gelmedi. Skydive’a bir soru sor." = "The panel has not received an answer yet. Ask Skydive a question.";
-"SenseDive tarafı henüz denenmedi." = "SenseDive’s side has not been checked yet.";
-"Önce anahtarı aç." = "Turn on the switch first.";
 "Deneniyor…" = "Checking…";
 "SenseDive tarafı çalışıyor." = "SenseDive’s side works.";
 "Deneme yanıtı ulaşmadı. SenseDive’ı kapatıp yeniden aç." = "The test answer did not arrive. Quit SenseDive and open it again.";
 "Claude Code’dan son yanıt %@ geldi." = "Claude Code last sent an answer at %@.";
-"Claude Code’dan henüz yanıt gelmedi. Ayarı ekledikten sonra bir soru sor." = "Nothing from Claude Code yet. After adding the setting, ask it a question.";
 
 /* Setup */
-"Kurulum" = "Setup";
-"Skydive ile kullan" = "Use with Skydive";
-"1. ChatGPT uygulamasında Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve bu metni sona bir kez ekle. ChatGPT’nin genel özel talimatları Skydive için geçerli olmayabilir." = "1. Open Skydive settings in the ChatGPT app, select Edit next to Custom instructions, and add this text once to the end. Keep it in Turkish. ChatGPT’s general custom instructions may not reach Skydive.";
-"Talimatı kopyala" = "Copy instruction";
-"Talimat kopyalandı" = "Instruction copied";
-"2. Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir." = "2. Ask Skydive “What do my custom instructions say about SenseDive?” If it does not know, the text is in the wrong place.";
-"3. Panel açıkken Skydive’a yazılı bir soru sor. SenseDive yalnızca kendi Yanıt alanına gönderilen metni okur. Skydive bazen talimatı atlayabilir." = "3. With the panel visible, type a question to Skydive. SenseDive reads only text sent to its own “Yanıt” (Answer) field. Skydive may sometimes skip the instruction.";
-"4. Otomatik aktarımı durdurmak için paneli gizle. Kaldırmak için özel talimatı da sil." = "4. Hide the panel to stop automatic delivery. To remove it for good, also delete the custom instruction.";
 "Tamam" = "Done";
+"Kurulum…" = "Setup…";
+"Bağlantılar" = "Connections";
+"Yok" = "None";
+"Adım %lld / %lld" = "Step %lld of %lld";
+"Geri" = "Back";
+"Devam" = "Continue";
+"Bitti" = "Done";
+"Kapat" = "Close";
+"Neyi dinlemek istiyorsun?" = "What do you want to hear?";
+"Yanıtını SenseDive paneline yazar. Bir özel talimat gerekir." = "Types its answer into the SenseDive panel. Needs a custom instruction.";
+"Sohbette istediğinde yanıtını okutur." = "Has its answer read when you ask for it in a chat.";
+"Bitirdiği her işin son yanıtını okutur." = "Has the final answer of each finished turn read.";
+"Seçimini sonra buradan değiştirebilirsin." = "You can change this here later.";
+"Bağla" = "Connect";
+"Talimatı kopyala. ChatGPT’de Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve sona yapıştır. ChatGPT’nin genel özel talimatları yeterli olmayabilir." = "Copy the instruction. In ChatGPT, open Skydive settings, select Edit next to Custom instructions, and paste it at the end. Keep it in Turkish. ChatGPT’s general custom instructions may not be enough.";
+"Talimatı kopyala" = "Copy instruction";
+"Kopyalandı" = "Copied";
+"Claude açılır ve SenseDive eklentisini kurmak için onayını ister." = "Claude opens and asks whether to install the SenseDive extension.";
+"Claude’a ekle" = "Add to Claude";
+"Claude penceresinde kurulumu onayla." = "Confirm the installation in Claude.";
+"Claude uygulaması açılamadı. Yüklü mü?" = "Could not open the Claude app. Is it installed?";
+"Komutu Terminal’e yapıştır ve Return’e bas. Açık oturumlar yeniden başlatılınca bağlanır." = "Paste the command into Terminal and press Return. Open sessions connect after a restart.";
+"Komutu kopyala" = "Copy command";
+"Sesini seç" = "Choose your voice";
+"Hızı, ses düzeyini ve diğer dilleri ayarlar penceresinde değiştirebilirsin." = "You can change the speed, volume and other languages in the settings window.";
+"Dene" = "Try it";
+"Gelmezse Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir." = "If nothing arrives, ask Skydive “What do my custom instructions say about SenseDive?” If it does not know, the text is in the wrong place.";
+"Claude’a bir soru sor ve sonuna “yanıtını SenseDive ile oku” yaz. Aracı kullanmak için izin isterse onayla." = "Ask Claude a question and end it with “read your answer with SenseDive”. If it asks to use the tool, allow it.";
+"SenseDive’ı dene" = "Check SenseDive";
+"Claude Code’dan henüz yanıt gelmedi. Yeni bir oturumda bir soru sor." = "Nothing from Claude Code yet. Ask a question in a new session.";
+"Bağlantı dosyaları yazılamadı" = "Could not write the connection files";

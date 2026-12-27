@@ -21,9 +21,12 @@ struct SkydiveCheck: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Bağlantı denemesi").font(.headline)
+            Text(verbatim: "ChatGPT Skydive").font(.headline)
             CheckRow(state: m.running ? .done : .problem, text: m.running ? "Skydive açık" : "Skydive kapalı")
-            CheckRow(state: m.panelOpen ? .done : .problem, text: m.panelOpen ? "Panel görünür" : "Panel gizli")
+            HStack {
+                CheckRow(state: m.panelOpen ? .done : .problem, text: m.panelOpen ? "Panel görünür" : "Panel gizli")
+                if !m.panelOpen { Button("Paneli aç", action: m.togglePanel).controlSize(.small) }
+            }
             if let last = m.lastPanelAnswer {
                 let time = last.date.formatted(date: .omitted, time: .standard)
                 if last.hasEndMark {
@@ -33,6 +36,8 @@ struct SkydiveCheck: View {
                 }
             } else {
                 CheckRow(state: .waiting, text: "Panele henüz yanıt gelmedi. Skydive’a bir soru sor.")
+                Text("Gelmezse Skydive’a “Özel talimatlarımda SenseDive hakkında ne yazıyor?” diye sor. Bilmiyorsa metin yanlış yerdedir.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Times(m: m)
         }
@@ -58,18 +63,33 @@ private struct Times: View {
     }
 }
 
+struct ClaudeDesktopCheck: View {
+    @ObservedObject var m: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: "Claude Desktop").font(.headline)
+            if let date = m.lastClaudeDesktopAnswer {
+                CheckRow(state: .done, text: "Claude Desktop’tan son metin \(date.formatted(date: .omitted, time: .standard)) geldi.")
+            } else {
+                CheckRow(state: .waiting, text: "Claude’a bir soru sor ve sonuna “yanıtını SenseDive ile oku” yaz. Aracı kullanmak için izin isterse onayla.")
+            }
+        }
+    }
+}
+
 struct ClaudeCodeCheck: View {
     @ObservedObject var m: Model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Bağlantı denemesi").font(.headline)
+                Text(verbatim: "Claude Code").font(.headline)
                 Spacer()
-                Button("Bağlantıyı dene", action: m.tryClaudeCode).disabled(!m.readsClaudeCode || m.trial == .running)
+                Button("SenseDive’ı dene", action: m.tryClaudeCode).disabled(m.trial == .running).controlSize(.small)
             }
             switch m.trial {
-            case .none: CheckRow(state: .waiting, text: m.readsClaudeCode ? "SenseDive tarafı henüz denenmedi." : "Önce anahtarı aç.")
+            case .none: EmptyView()
             case .running: CheckRow(state: .waiting, text: "Deneniyor…")
             case .passed: CheckRow(state: .done, text: "SenseDive tarafı çalışıyor.")
             case .failed: CheckRow(state: .problem, text: "Deneme yanıtı ulaşmadı. SenseDive’ı kapatıp yeniden aç.")
@@ -77,7 +97,7 @@ struct ClaudeCodeCheck: View {
             if let date = m.lastClaudeCodeAnswer {
                 CheckRow(state: .done, text: "Claude Code’dan son yanıt \(date.formatted(date: .omitted, time: .standard)) geldi.")
             } else {
-                CheckRow(state: .waiting, text: "Claude Code’dan henüz yanıt gelmedi. Ayarı ekledikten sonra bir soru sor.")
+                CheckRow(state: .waiting, text: "Claude Code’dan henüz yanıt gelmedi. Yeni bir oturumda bir soru sor.")
             }
         }
     }
