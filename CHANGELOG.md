@@ -4,6 +4,8 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-27
+
 ### Added
 
 - A panel for asking Claude a question from any app with Control-Shift-Return. The answer is read while it is still being written. It is off by default, needs your own Claude API key, and has a monthly spending limit.
@@ -58,6 +60,12 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 - The insertion point left the field after each answer, so the next one could be lost if it was typed without a click.
 - Hiding the app with Command-H left the panel marked as visible, and the panel did not appear when Skydive opened.
+
+### Known limits
+
+- Most of this version has only been tried on the developer's Mac without the real services. Not tried yet: the question panel with the real Claude API, spoken questions with a real microphone, reading and steps in windows of other apps with the real Accessibility permission, and the extension and the plugin in real Claude sessions.
+- Delivery by Skydive has not been measured again with the new instruction in longer series.
+- Steps cannot open menus inside menus or the menu bar, open a row with a double click, or drag.
 
 ## [0.2.1] - 2026-12-25
 
@@ -125,7 +133,8 @@ First public version. Source only.
 - Verified end to end with a single natural question
 - Long answers, repeated sessions, voice commands and speaker echo are not measured
 
-[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mahmutconger/SenseDive/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mahmutconger/SenseDive/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/mahmutconger/SenseDive/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mahmutconger/SenseDive/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/mahmutconger/SenseDive/releases/tag/v0.1.0
