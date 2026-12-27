@@ -25,7 +25,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Turkish reading rules:** dates, times, amounts of money, percentages, units, file sizes, Roman numerals and common abbreviations are spoken as words. The text on screen stays the same
 - **Six reading languages:** Turkish, English, German, French, Spanish and Italian, each with a voice you choose. A longer answer that is clearly in one of them is read with that voice. Short or unclear answers are read in the main language, which is Turkish until you change it. Other languages use the system voice. The language is recognized on your Mac
 - **Your own pronunciations:** say how names and foreign words should be read, for example "GitHub" as "git hab". Used when reading Turkish
-- **Pause from anywhere:** Control-Shift-Space pauses, resumes, continues a stopped answer, or reads the last one again. You can turn it off or choose other keys in the settings
+- **Pause from anywhere:** Control-Shift-Space pauses, resumes, continues a stopped answer, or reads the last one again. You can turn it off or choose other keys on the **General** page of the settings
 - **Follow along:** the sentence being read is marked in the settings window, and the panel shows it
 - **Continue where you stopped:** Control-Shift-Space or the play button goes on with the sentence at which reading stopped. Right-click a sentence in the settings window to read from there
 - **Skip sentences:** while reading, Control-Shift-Command with the left arrow repeats the sentence, or goes to the one before it when pressed right after a sentence began. The right arrow goes to the next one
@@ -75,7 +75,7 @@ Releases are source only for now. The local build is ad hoc signed and is not no
 
 ## Setup
 
-The setup opens at the first launch. Later, select **Setup…** in the settings. It asks what you want to hear, helps you connect it, lets you try a voice and then waits for the first answer. The sections below describe each connection in detail.
+The setup opens at the first launch. Later, select **Setup…** on the **Connections** page of the settings. It asks what you want to hear, helps you connect it, lets you try a voice and then waits for the first answer. You can also change each part on its own page of the settings. The sections below describe each connection in detail.
 
 ## Set up Skydive
 
@@ -102,7 +102,7 @@ Then keep the panel visible and ask Skydive a question. **If Skydive's microphon
 
 This is optional and works without Skydive. It uses the [Stop hook](https://code.claude.com/docs/en/hooks#stop), which gives SenseDive the final answer of a finished turn. No extra model request is made.
 
-1. In the setup, select **Claude Code**. SenseDive then writes a small plugin to its own folder, `~/Library/Application Support/SenseDive`.
+1. In the setup or on the **Connections** page, turn on **Claude Code**. SenseDive then writes a small plugin to its own folder, `~/Library/Application Support/SenseDive`.
 2. Copy the command and run it in Terminal:
 
    ```sh
@@ -124,7 +124,7 @@ This is optional and works without Skydive. It uses the [Stop hook](https://code
 
 This is optional. SenseDive works as a local [MCP](https://modelcontextprotocol.io) server with a single tool, `speak_response`. Claude calls it when you ask to hear an answer.
 
-1. In the setup, select **Claude Desktop** and then **Add to Claude**. The Claude app shows the extension and asks before it installs it.
+1. In the setup or on the **Connections** page, turn on **Claude Desktop** and select **Add to Claude**. The Claude app shows the extension and asks before it installs it.
 2. End a question with "read your answer with SenseDive". Claude may ask whether it can use the tool.
 
 SenseDive does not change Claude's settings itself. The extension only starts the SenseDive app on your Mac. To remove it, open **Settings → Extensions** in the Claude app.
@@ -132,7 +132,7 @@ SenseDive does not change Claude's settings itself. The extension only starts th
 <details>
 <summary>Without the extension</summary>
 
-Select **Claude Desktop** in the setup, then go to **Settings → Developer → Edit Config** in the Claude app and add this. If the file has an `mcpServers` section, add only the `sensedive` part inside it. Quit and reopen the Claude app.
+Turn on **Claude Desktop** in SenseDive, then go to **Settings → Developer → Edit Config** in the Claude app and add this. If the file has an `mcpServers` section, add only the `sensedive` part inside it. Quit and reopen the Claude app.
 
 ```json
 {
@@ -157,15 +157,15 @@ Select **Claude Desktop** in the setup, then go to **Settings → Developer → 
 
 This is optional and costs money: each question is billed to your Claude API account. A Claude subscription does not pay for it by itself, though some plans include API credits that you can claim on claude.ai.
 
-1. In the setup, select **Claude panel**.
-2. Select **Create a key**, copy the key from the Claude Console, paste it in the setup and select **Save**.
-3. Press Control-Shift-Return in any app, type a question and press Return. You can choose other keys under **Shortcuts…**.
+1. Open the settings and turn on **Use the Claude panel** on the **Claude panel** page. The setup offers it too.
+2. Select **Create a key**, copy the key from the Claude Console, paste it in SenseDive and select **Save**.
+3. Press Control-Shift-Return in any app, type a question and press Return. You can choose other keys on the **General** page.
 
 The answer is read sentence by sentence while Claude writes it. The app you were using stays in front. Esc stops the answer, and pressing it again closes the panel. **New topic** makes Claude forget the earlier questions.
 
 ### Ask by speaking
 
-Turn on **Ask by speaking too** in the setup and allow the microphone. Then hold Control-Shift-Return down, say your question and let go. It is sent right away. The microphone button in the panel does the same without holding a key.
+Turn on **Ask by speaking too** on the **Claude panel** page and allow the microphone. Then hold Control-Shift-Return down, say your question and let go. It is sent right away. The microphone button in the panel does the same without holding a key.
 
 - The microphone is only open while the panel shows "Listening…", for at most one minute. A short press never opens it. Esc cancels the question.
 - Your voice is turned into text on your Mac by macOS. The sound is not stored or sent. Only the text goes to Claude.
@@ -192,7 +192,7 @@ Type or say one of these in the panel, and SenseDive carries it out itself. Comm
 
 ### Ask about the window in front
 
-Turn on **Send the window in front too** in the setup and allow SenseDive in System Settings, under Privacy & Security, Accessibility. Then ask, for example, "Summarize this page". The panel names the app whose window goes along, and you can turn it off there. After the question it shows how many characters were sent.
+Turn on **Send the window in front too** on the **Claude panel** page and allow SenseDive in System Settings, under Privacy & Security, Accessibility. Then ask, for example, "Summarize this page". The panel names the app whose window goes along, and you can turn it off there. After the question it shows how many characters were sent.
 
 - The window is only read at the moment you send a question. Its text goes to the Claude API with that question and is not kept for later ones. The answers, which can repeat parts of it, are remembered as usual.
 - Only text is read, not pictures. If you have selected text, Claude is told so. A web page is read without the browser's own controls. At most 24,000 characters are sent, plus 8,000 of selected text, which adds to the cost of the question.
@@ -202,7 +202,7 @@ Turn on **Send the window in front too** in the setup and allow SenseDive in Sys
 
 ### Let Claude click and type
 
-Turn on **Let Claude click and type in this window** in the setup, below the option for the window in front. Then ask for something, for example, "Write a short reply here". Claude says what it is about to do, and the panel asks you before every step. It shows the app, the name of the button or field as the app gives it, and the whole text that would be written.
+Turn on **Let Claude click and type in this window** on the **Claude panel** page, below the option for the window in front. Then ask for something, for example, "Write a short reply here". Claude says what it is about to do, and the panel asks you before every step. It shows the app, the name of the button or field as the app gives it, and the whole text that would be written.
 
 - Nothing is done until you click **Press**, **Look**, **Choose** or **Write**. Return does not approve a step. **Cancel** or Esc ends the task.
 - Claude can press buttons and links, change checkboxes and options, choose from pop-up menus, select one row of a list, and write in text fields of that one window. It cannot open menus inside other menus or the menu bar, open a row with a double click, drag, press keys or use another app. It is limited to 10 steps for each question.

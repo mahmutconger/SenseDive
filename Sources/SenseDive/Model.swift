@@ -131,8 +131,10 @@ final class Model: ObservableObject {
     private var askedAt = ContinuousClock.now
     var hasSource: Bool { usesSkydive || readsClaudeCode || readsClaudeDesktop || usesAskPanel }
     @Published var showsSetup = false
-    func openSetup() {
-        showsSetup = true
+    /// What the settings window shows.
+    @Published var page = Page.answers
+    func open(_ page: Page) {
+        self.page = page
         settings()
     }
     /// The setup opens by itself once. Someone who already chose a mode or a voice does not need it.

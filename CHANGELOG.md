@@ -4,6 +4,12 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ## [Unreleased]
 
+### Changed
+
+- The settings window has a sidebar with five pages: Answers, Voice, Claude panel, Connections and General. The separate windows for voices, pronunciations and shortcuts are gone, and their options are on these pages.
+- The Answers page shows what is being read and has the playback buttons at the top. The answer uses the rest of the window, which can now be resized.
+- Each connection has its own switch, its last answer and its instructions on the Connections page. The Claude panel can be set up without going through the setup.
+
 ## [0.3.0] - 2026-12-27
 
 ### Added
