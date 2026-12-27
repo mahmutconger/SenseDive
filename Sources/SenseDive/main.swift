@@ -20,6 +20,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var handBack: Task<Void, Never>?
     private var hotKey: HotKey?
     private var askKey: HotKey?
+    /// Runs while it is not clear yet whether the shortcut is held down.
+    private var askHold: Task<Void, Never>?
+    /// The panel was in use when its shortcut was pressed, so a short press closes it.
+    private var closesAskPanel = false
     /// Only registered while an answer is read, so other apps keep these keys otherwise.
     private var skipKeys: [HotKey] = []
     private var skipWatch: AnyCancellable?
@@ -44,7 +48,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         model.settings = { [weak self] in self?.showSettings() }
         model.togglePanel = { [weak self] in self?.togglePanel() }
         if let meter { verify(meter); return }
-        askPanel = AskPanel(model: model) { [weak self] in self?.askPanel.orderOut(nil) }
+        askPanel = AskPanel(model: model) { [weak self] in self?.closeAskPanel() }
         // The panel exists now, so the app can take its Dock icon and menus.
         NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
@@ -94,7 +98,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         outputWatch = block
         AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, block)
         hotKey = HotKey(1, model.shortcut(for: .pause)) { [weak self] in self?.m.toggleSpeech() }
-        askKey = HotKey(4, model.shortcut(for: .ask)) { [weak self] in self?.toggleAskPanel() }
+        askKey = HotKey(4, model.shortcut(for: .ask), released: { [weak self] in self?.askKeyReleased() }) { [weak self] in self?.askKeyPressed() }
         skipKeys = [
             HotKey(2, model.shortcut(for: .previous)) { [weak self] in self?.m.previousSentence() },
             HotKey(3, model.shortcut(for: .next)) { [weak self] in self?.m.nextSentence() }]
@@ -246,7 +250,28 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
     @objc private func ask() { m.usesAskPanel ? askPanel.present() : m.openSetup() }
-    @objc func toggleAskPanel() { askPanel.isKeyWindow ? askPanel.orderOut(nil) : askPanel.present() }
+    @objc func toggleAskPanel() { askPanel.isKeyWindow ? closeAskPanel() : askPanel.present() }
+    private func closeAskPanel() {
+        m.cancelListening()
+        askPanel.orderOut(nil)
+    }
+    /// A short press opens or closes the panel. Holding the keys down listens until they are let go.
+    private func askKeyPressed() {
+        guard m.canListen else { return toggleAskPanel() }
+        closesAskPanel = askPanel.isKeyWindow
+        askPanel.present()
+        askHold = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+            self?.askHold = nil
+            self?.m.listen()
+        }
+    }
+    private func askKeyReleased() {
+        guard let askHold else { return m.finishListening() }
+        askHold.cancel()
+        self.askHold = nil
+        if closesAskPanel { closeAskPanel() }
+    }
     @objc func stop() { m.stop() }
     @objc func toggleSpeech() { m.toggleSpeech() }
     @objc private func continueReading() { m.continueReading() }
@@ -267,7 +292,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             m.problem = true
             m.notice = String(localized: "Soru kısayolu kullanılamıyor")
         }
-        if !m.usesAskPanel { askPanel.orderOut(nil) }
+        if !m.usesAskPanel { closeAskPanel() }
         defer { updateSkipKeys(reading: m.audible) }
         guard m.shortcut, m.recording == nil else { hotKey?.unregister(); return }
         // The switch must not promise a shortcut that the system refused.

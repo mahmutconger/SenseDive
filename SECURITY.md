@@ -13,6 +13,7 @@ Please report vulnerabilities through **Security → Report a vulnerability** on
 - The secret filter is a last line of defense, not a guarantee.
 - The app opens no network connection, with one exception: questions asked in the optional Claude panel go to `api.anthropic.com` over HTTPS. Redirects are refused, so the key and the question go to no other address.
 - The API key is stored in the login keychain only. It is not written to logs, preferences or files.
+- The microphone is off unless spoken questions are turned on, and then only open while the user holds the shortcut or uses the microphone button, for at most one minute. Speech is recognized on the Mac, and the sound is not stored or sent.
 - Answers of the Claude panel are shown and read. They cannot run commands or use tools.
 - No answer history is stored on disk.
 

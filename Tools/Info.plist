@@ -12,5 +12,6 @@
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSMicrophoneUsageDescription</key><string>SenseDive listens only while you ask a question by speaking. Your voice is turned into text on this Mac and is not stored.</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

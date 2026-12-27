@@ -35,11 +35,11 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Guided setup:** four steps from choosing what you want to hear to the first answer. The last step turns green by itself when an answer arrives
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
 - **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
-- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Off until you [add an API key](#ask-claude-from-a-panel)
+- **Claude panel:** press Control-Shift-Return in any app, type a question and hear the answer while it is still being written. Or hold the keys down and ask by speaking. Off until you [add an API key](#ask-claude-from-a-panel)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
-- **Private by design:** the app asks for no Microphone, Screen Recording or Accessibility permission. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
+- **Private by design:** the app asks for no Screen Recording or Accessibility permission, and for the Microphone only if you turn on spoken questions. It makes no network connections, except to the Claude API when you ask a question in the Claude panel
 
 ## How it works
 
@@ -161,6 +161,17 @@ This is optional and costs money: each question is billed to your Claude API acc
 
 The answer is read sentence by sentence while Claude writes it. The app you were using stays in front. Esc stops the answer, and pressing it again closes the panel. **New topic** makes Claude forget the earlier questions.
 
+### Ask by speaking
+
+Turn on **Ask by speaking too** in the setup and allow the microphone. Then hold Control-Shift-Return down, say your question and let go. It is sent right away. The microphone button in the panel does the same without holding a key.
+
+- The microphone is only open while the panel shows "Listening…", for at most one minute. A short press never opens it. Esc cancels the question.
+- Your voice is turned into text on your Mac by macOS. The sound is not stored or sent. Only the text goes to Claude.
+- Speak in your main language. Names and foreign words can be misheard. If macOS has no speech files for the language, it downloads them from Apple when you turn this on.
+- After you build a new version, macOS may ask for the microphone again.
+
+### What you should know
+
 - **Models:** Haiku 5.5, the fastest, or Sonnet 5.6. If Sonnet declines a question for safety reasons, the API may let another Claude model answer it.
 - **Cost:** the panel shows an estimate for this month, and no question is sent once it reaches your monthly limit, 5 dollars unless you change it. The last question can go a little over. Only the Claude Console has the exact amount, so set a spending limit there too.
 - **What is sent:** your question, up to six earlier questions with their answers, today's date and a short fixed instruction. Nothing from your screen, other apps, Skydive or Claude Code is sent, and Claude cannot do anything on your Mac.
@@ -197,6 +208,7 @@ The answer is read sentence by sentence while Claude writes it. The app you were
 | `Sources/SenseDive/Receiver.swift` | The floating answer panel |
 | `Sources/SenseDiveCore/ClaudeAPI.swift` | Requests to the Claude API and its streamed answers |
 | `Sources/SenseDive/AskPanel.swift` | The Claude panel |
+| `Sources/SenseDive/Listener.swift` | Spoken questions: microphone and speech recognition |
 | `Sources/SenseDive/Playback.swift` | Speech synthesis and its events |
 | `Tools/en.lproj/Localizable.strings` | English interface texts. The code holds the Turkish ones |
 | `Sources/SenseDive/Model.swift` | App state, modes and submissions |
