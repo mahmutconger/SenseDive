@@ -16,7 +16,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var poll: Timer?
     private var running: Set<pid_t> = []
     /// The app that was in front before SenseDive. Only used to return to it.
-    private var previous: NSRunningApplication?
+    private var previous: NSRunningApplication? { didSet { m?.frontApp = previous } }
     private var handBack: Task<Void, Never>?
     private var hotKey: HotKey?
     private var askKey: HotKey?
@@ -110,7 +110,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateSky()
         // A helper may have launched the app before NSWorkspace sent notifications.
         poll = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.updateSky() }
+            Task { @MainActor in
+                self?.updateSky()
+                self?.m.refreshWindowAccess()
+            }
         }
         poll?.tolerance = 0.5
         // At login the app waits in the menu bar. The panel comes when Skydive opens.
@@ -122,6 +125,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         guard !check else { return }
         m?.refreshLoginItem()
+        m?.refreshWindowAccess()
     }
 
     /// Accepts answers only while the screen is on, unlocked and shows this account.

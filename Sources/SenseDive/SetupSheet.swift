@@ -18,7 +18,7 @@ struct SetupSheet: View {
             }
             switch step {
             case .sources: SourcesStep(m: m)
-            case .connect: ConnectStep(m: m)
+            case .connect: Scrolling { ConnectStep(m: m) }
             case .voice: VoiceStep(m: m)
             case .trial: TrialStep(m: m)
             }
@@ -47,6 +47,18 @@ struct SetupSheet: View {
         }
     }
     private func move(_ by: Int) { step = Step(rawValue: step.rawValue + by) ?? step }
+}
+
+/// Only scrolls if the screen is too small for all of it.
+private struct Scrolling<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var height = 0.0
+    var body: some View {
+        ScrollView {
+            content.frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: Double.self, of: { Double($0.size.height) }) { height = $0 }
+        }.scrollBounceBehavior(.basedOnSize).frame(height: min(height, Double(NSScreen.main?.visibleFrame.height ?? 900) - 240))
+    }
 }
 
 private struct SourcesStep: View {
@@ -166,6 +178,13 @@ private struct AssistantSetup: View {
         Text("Kısayolu basılı tutarken konuşursun. Ses yazıya bu Mac’te dökülür, saklanmaz ve gönderilmez. macOS gerekirse dil dosyalarını Apple’dan indirir.")
             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         if let problem = m.speakingProblem { CheckRow(state: .problem, text: LocalizedStringKey(problem)) }
+        Toggle("Öndeki pencereyi de gönder", isOn: Binding { m.readsWindow } set: { m.setReadsWindow($0) }).toggleStyle(.checkbox)
+        Text("Soru sorduğunda öndeki pencerenin metni de API’ye gider. Parola alanları okunmaz. Panelde her soru için kapatabilirsin.")
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        if m.readsWindow {
+            CheckRow(state: m.canReadWindow ? .done : .waiting,
+                     text: m.canReadWindow ? "Erişilebilirlik izni verildi" : "Sistem Ayarları’nda Gizlilik ve Güvenlik, Erişilebilirlik bölümünden SenseDive’a izin ver.")
+        }
     }
     private func save() {
         refused = !assistant.save(key: key)
