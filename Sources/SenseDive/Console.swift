@@ -46,6 +46,7 @@ struct Console: View {
     @State private var editsVoices = false
     @State private var editsShortcuts = false
     @State private var connectsClaudeCode = false
+    @State private var connectsClaudeDesktop = false
 
     var body: some View {
         VStack(spacing:0) {
@@ -85,7 +86,9 @@ struct Console: View {
                 HStack {
                     Toggle("Claude Code yanıtlarını da oku",isOn:$m.readsClaudeCode).toggleStyle(.switch).controlSize(.small)
                     Spacer()
-                    Button("Claude Code…",systemImage:"terminal") { connectsClaudeCode = true }
+                    Button("Claude Code…") { connectsClaudeCode = true }
+                    Button("Claude Desktop…") { connectsClaudeDesktop = true }
+                        .sheet(isPresented:$connectsClaudeDesktop) { ClaudeDesktopSheet(m:m) }
                 }
                 .sheet(isPresented:$connectsClaudeCode) { ClaudeCodeSheet(m:m) }
                 HStack {
@@ -206,8 +209,8 @@ struct Console: View {
                     Text(verbatim: "\(m.session.count)").font(.caption.monospacedDigit()).padding(.horizontal,6).padding(.vertical,2)
                     .background(.secondary.opacity(0.12),in:Capsule())
                 }
-                if m.session.current?.source.sendsWholeAnswers == true {
-                    Text(verbatim: "Claude Code").font(.caption).foregroundStyle(.secondary)
+                if let name = m.session.current?.source.name {
+                    Text(verbatim: name).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if m.canContinue {

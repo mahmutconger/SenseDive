@@ -6,6 +6,7 @@ Notable changes to SenseDive. Versions follow [Semantic Versioning](https://semv
 
 ### Added
 
+- Claude Desktop can send an answer to be read, through a local MCP tool. This is off by default and needs a one-time setup.
 - Volume for the voice, relative to the volume of your Mac.
 - Choose your own keys for pausing and for skipping sentences.
 - The panel opens where you left it. If that display is gone, it opens at its usual place.

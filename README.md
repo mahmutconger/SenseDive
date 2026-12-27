@@ -34,6 +34,7 @@ Built with Swift, SwiftUI, AppKit and AVSpeechSynthesizer. No third-party packag
 - **Mute:** stop automatic reading for 30 minutes, one hour or two hours, from the settings or the menu bar. New answers are kept, and you can still play one yourself
 - **Connection check:** the setup windows show live whether an answer has arrived
 - **Claude Code:** also hear the final answer of each finished turn. Off until you [connect it](#connect-claude-code). It can have its own voice for each language, so you hear where an answer came from
+- **Claude Desktop:** ask Claude to read an answer with SenseDive. Off until you [connect it](#connect-claude-desktop)
 - **Lists and headings** are read line by line, with a pause after each
 - **Recent answers:** go back to one of the last ten answers and hear it again
 - **Menu bar control:** show or hide the panel, stop speech, clear the answers
@@ -104,6 +105,21 @@ This is optional and works without Skydive. It uses the [Stop hook](https://code
 - Nothing is received while SenseDive is closed, the display is asleep or the screen is locked. Such answers are not read later.
 - Scripts that run `claude -p` trigger the hook too.
 - If you move the app, copy the text again. To disconnect, remove the entry from the settings file.
+
+## Connect Claude Desktop
+
+This is optional. SenseDive works as a local [MCP](https://modelcontextprotocol.io) server with a single tool, `speak_response`. Claude calls it when you ask to hear an answer.
+
+1. In the SenseDive settings, select **Claude Desktop…** and copy the text.
+2. In the Claude app, go to **Settings → Developer → Edit Config** and add it. If the file has an `mcpServers` section, add only the `sensedive` part inside it. SenseDive never edits this file.
+3. Turn on **Read texts that Claude Desktop sends**, then quit and reopen the Claude app.
+4. End a question with "read your answer with SenseDive".
+
+- Claude decides whether to call the tool and may change the words slightly. SenseDive cannot see your chats.
+- A text can have up to 4,000 characters. At most five are accepted in a minute.
+- A text that arrives while an answer is read waits.
+- Nothing is received while SenseDive is closed, the display is asleep or the screen is locked. Claude is told that SenseDive is not ready.
+- Do not add the tool to Claude Code if you use its hook, or you may hear an answer twice.
 
 ## Privacy and limits
 

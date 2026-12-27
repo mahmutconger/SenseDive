@@ -21,7 +21,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Only registered while an answer is read, so other apps keep these keys otherwise.
     private var skipKeys: [HotKey] = []
     private var skipWatch: AnyCancellable?
-    private var inbox: LocalInbox?
+    /// The open connections, by the path of their socket.
+    private var inboxes: [String: LocalInbox] = [:]
     /// Why nobody can listen now. Agents go on working then, but nothing may be read aloud.
     private var away: Set<String> = []
     /// The panel was open when the whole app was hidden, so it returns with the app.
@@ -75,8 +76,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.addObserver(self, selector:#selector(appShown),name:NSApplication.didUnhideNotification,object:nil)
         DistributedNotificationCenter.default().addObserver(self, selector:#selector(clear),name: Notification.Name("com.apple.screenIsLocked"),object:nil)
         watchPresence()
-        model.claudeCodeChanged = { [weak self] in self?.updateInbox() }
-        updateInbox()
+        model.claudeCodeChanged = { [weak self] in self?.updateInboxes() }
+        model.claudeDesktopChanged = { [weak self] in self?.updateInboxes() }
+        updateInboxes()
         // A voice downloaded in System Settings appears without a restart.
         NotificationCenter.default.addObserver(forName:AVSpeechSynthesizer.availableVoicesDidChangeNotification,object:nil,queue:.main) { [weak self] _ in
             Task { @MainActor in self?.m.refreshVoices() }
@@ -129,29 +131,35 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     if leaves { self.away.insert(reason) } else { self.away.remove(reason) }
-                    self.updateInbox()
+                    self.updateInboxes()
                 }
             }
         }
     }
-    private func updateInbox() {
-        guard m.readsClaudeCode, away.isEmpty else {
-            inbox?.close()
-            inbox = nil
+    private func updateInboxes() {
+        listen(at: ClaudeCodeAnswer.inboxPath, on: m.readsClaudeCode,
+               failure: String(localized: "Claude Code bağlantısı açılamadı")) { (m, answer: ClaudeCodeAnswer) in m.receive(answer) }
+        listen(at: SpeechTool.inboxPath, on: m.readsClaudeDesktop,
+               failure: String(localized: "Claude Desktop bağlantısı açılamadı")) { (m, request: SpeechRequest) in m.receive(request) }
+    }
+    private func listen<Message: Decodable & Sendable>(at path: String, on: Bool, failure: String,
+                                                       receive: @escaping @MainActor (Model, Message) -> Void) {
+        guard on, away.isEmpty else {
+            inboxes.removeValue(forKey: path)?.close()
             return
         }
-        guard inbox == nil else { return }
-        inbox = LocalInbox(path: ClaudeCodeAnswer.inboxPath) { [weak self] message in
-            guard let answer = try? JSONDecoder().decode(ClaudeCodeAnswer.self, from: message) else { return }
+        guard inboxes[path] == nil else { return }
+        inboxes[path] = LocalInbox(path: path) { [weak self] data in
+            guard let message = try? JSONDecoder().decode(Message.self, from: data) else { return }
             Task { @MainActor in
-                // The screen may have been locked since the answer was sent.
-                guard let self, self.inbox != nil else { return }
-                self.m.receive(answer)
+                // The screen may have been locked since the message was sent.
+                guard let self, self.inboxes[path] != nil else { return }
+                receive(self.m, message)
             }
         }
-        guard inbox == nil else { return }
+        guard inboxes[path] == nil else { return }
         m.problem = true
-        m.notice = String(localized: "Claude Code bağlantısı açılamadı")
+        m.notice = failure
     }
 
     @objc private func updateSky() {
@@ -258,7 +266,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationWillTerminate(_ notification:Notification) {
         poll?.invalidate()
-        inbox?.close()
+        inboxes.values.forEach { $0.close() }
         m?.clear()
         if let outputWatch {
             AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &outputAddress, .main, outputWatch)
@@ -368,6 +376,16 @@ if CommandLine.arguments.contains(ClaudeCodeAnswer.argument) {
     if let input = try? FileHandle.standardInput.readToEnd(), let answer = ClaudeCodeAnswer(hookInput: input),
        let message = try? JSONEncoder().encode(answer) {
         LocalInbox.send(message, to: ClaudeCodeAnswer.inboxPath)
+    }
+    exit(0)
+}
+// Claude Desktop starts this and talks to it until it closes the input. Nothing else may be printed.
+if CommandLine.arguments.contains(SpeechTool.argument) {
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    var tool = SpeechTool(version: version) { LocalInbox.send($0, to: SpeechTool.inboxPath) }
+    while let line = readLine() {
+        guard !line.isEmpty, let answer = tool.answer(to: line) else { continue }
+        do { try FileHandle.standardOutput.write(contentsOf: answer + Data("\n".utf8)) } catch { break }
     }
     exit(0)
 }
