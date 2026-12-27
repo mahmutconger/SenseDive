@@ -93,7 +93,7 @@ public struct ClaudeRequest: Encodable, Sendable {
             """
     }
     private static let rules = """
-        You can press controls and write in text fields of that window with the tools. Use them only when the user asks you to do something, \
+        You can press controls, look into menus, select rows and write in text fields of that window with the tools. Use them only when the user asks you to do something, \
         and do only that. Answer questions without them. \
         Before each step, say in one short sentence what you are about to do. The user sees each step and can refuse it. \
         Look at the window in the result before you go on, because a step may have done nothing. \

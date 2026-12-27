@@ -297,6 +297,12 @@
 "Vazgeç" = "Cancel";
 "Yaz" = "Write";
 "Bas" = "Press";
+"Bak" = "Look";
+"Seç" = "Choose";
+"Menü açılıp okunur ve kapatılır. Hiçbir şey seçilmez." = "The menu is opened, read and closed again. Nothing is chosen.";
+"“%@” menüsüne bakılsın mı?" = "Look into the “%@” menu?";
+"“%@” menüsünden “%@” seçilsin mi?" = "Choose “%2$@” from the “%1$@” menu?";
+"“%@” satırı seçilsin mi?" = "Select the “%@” row?";
 "“%@” düğmesine basılsın mı?" = "Press the “%@” button?";
 "“%@” bağlantısı açılsın mı?" = "Open the “%@” link?";
 "“%@” kutusu değiştirilsin mi?" = "Change the “%@” checkbox?";

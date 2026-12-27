@@ -202,8 +202,9 @@ Turn on **Send the window in front too** in the setup and allow SenseDive in Sys
 
 Turn on **Let Claude click and type in this window** in the setup, below the option for the window in front. Then ask for something, for example, "Write a short reply here". Claude says what it is about to do, and the panel asks you before every step. It shows the app, the name of the button or field as the app gives it, and the whole text that would be written.
 
-- Nothing is done until you click **Press** or **Write**. Return does not approve a step. **Cancel** or Esc ends the task.
-- Claude can press buttons and links, change checkboxes and options, and write in text fields of that one window. It cannot open menus, drag, press keys or use another app. It is limited to 10 steps for each question.
+- Nothing is done until you click **Press**, **Look**, **Choose** or **Write**. Return does not approve a step. **Cancel** or Esc ends the task.
+- Claude can press buttons and links, change checkboxes and options, choose from pop-up menus, select one row of a list, and write in text fields of that one window. It cannot open menus inside other menus or the menu bar, open a row with a double click, drag, press keys or use another app. It is limited to 10 steps for each question.
+- Choosing from a menu takes two steps. First the menu is opened, read and closed again, and then you approve the item. The items of that menu are sent to the API.
 - The panel adds a warning when a name sounds like sending, deleting or paying. Not every such button has a clear name, so read each step.
 - Fields that hide their text, and fields whose name suggests a password, a code or a card number, are not offered. Terminal apps, System Settings and apps for scripts can be read but not used.
 - If you go to another app or the window changes before you approve, the step is not done. The text of another window is not sent then.

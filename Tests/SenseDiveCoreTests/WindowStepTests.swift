@@ -11,7 +11,7 @@ private struct Fake: ActionableElement {
     var children: [Fake] = []
     func details() -> WindowDetails<Fake> { WindowDetails(role: role, isPassword: isPassword, text: value, children: children) }
     func control(_ details: WindowDetails<Fake>) -> ControlDetails? {
-        let kinds: [String: WindowControl.Kind] = ["AXButton": .button, "AXTextField": .field, "AXLink": .link]
+        let kinds: [String: WindowControl.Kind] = ["AXButton": .button, "AXTextField": .field, "AXLink": .link, "AXPopUpButton": .menu, "AXMenuItem": .item, "AXRow": .row]
         guard !isOff, let kind = kinds[details.role] else { return nil }
         return ControlDetails(kind: kind, label: label, value: value)
     }
@@ -151,4 +151,50 @@ func fieldsForSecretsAreNotOffered(label: String) {
     #expect(second["messages"] == [
         ["role": "user", "content": "Kaydet"], ["role": "assistant", "content": .array(blocks)],
         ["role": "user", "content": [["type": "tool_result", "tool_use_id": "toolu_1", "content": "Oldu", "is_error": false]]]])
+}
+
+@Test func listsRowsWithTheirButtons() {
+    let rows = (1...80).map { Fake(role: "AXRow", label: "Satır \($0)", children: $0 == 1 ? [Fake(role: "AXButton", label: "Aç")] : []) }
+    let window = Fake(role: "AXWindow", children: [Fake(role: "AXTable", children: rows), Fake(role: "AXButton", label: "Kaydet"),
+                                                   Fake(role: "AXGroup", children: [Fake(role: "AXMenuItem", label: "Yapıştır")])])
+    let found = ControlReader.read(window, from: 1, until: .now + .seconds(10)).map(\.control)
+    #expect(found.prefix(3).map(\.line) == ["[1] row: Satır 1", "[2] button: Aç", "[3] row: Satır 2"])
+    #expect(found.count(where: { $0.kind == .row }) == 60 && found.last?.line == "[62] button: Kaydet")
+}
+@Test func readsTheItemsOfAMenu() {
+    let menu = Fake(role: "AXMenu", children: [
+        Fake(role: "AXMenuItem", label: "PDF", value: "on"), Fake(role: "AXMenuItem"), Fake(role: "AXMenuItem", label: "Kapalı", isOff: true),
+        Fake(role: "AXMenuItem", label: "Diğer", children: [Fake(role: "AXMenu", children: [Fake(role: "AXMenuItem", label: "Gizli")])]),
+        Fake(role: "AXMenuItem", label: "Düz\nmetin")])
+    #expect(MenuReader.items(of: menu, until: .now + .seconds(10)).map(\.item.label) == ["PDF", "Düz metin"])
+    #expect(MenuReader.items(of: menu, until: .now).isEmpty)
+}
+@Test func findsTheSameItemWhenAMenuOpensAgain() {
+    #expect(MenuReader.place(of: "b", before: 1, in: ["a", "b", "b"]) == 1)
+    #expect(MenuReader.place(of: "b", before: 1, in: ["yeni", "a", "b"]) == 2)
+    // One of two could be the wrong one.
+    #expect(MenuReader.place(of: "b", before: 0, in: ["a", "b", "b"]) == nil)
+    #expect(MenuReader.place(of: "b", before: 1, in: ["a"]) == nil)
+}
+@Test func menuItemsHaveTheirOwnList() throws {
+    let type = try #require(WindowControl(id: 1, kind: .menu, label: "Tür", value: "PDF"))
+    let item = try #require(WindowControl(id: 2, kind: .item, label: "Sil", menu: "Tür"))
+    let window = try #require(WindowText(app: "A", title: "", selection: "", body: "", controls: [type], items: [item]))
+    #expect(window.described.hasSuffix("""
+        <controls>
+        [1] menu: Tür = PDF
+        </controls>
+        <menu>
+        Items of the menu Tür, which is closed again:
+        [2] menu item: Sil
+        </menu>
+        </window>
+        """))
+    #expect(window.control(2) == item && window.control(3) == nil)
+    let other = try #require(control(.item, "Sil"))
+    #expect(item.isRisky && !item.isSame(as: other))
+    // Looking and selecting change nothing that matters.
+    #expect(try #require(control(.menu, "Paylaş")).isRisky == false)
+    #expect(try #require(control(.row, "Silinecekler")).isRisky == false)
+    #expect(WindowStep.press(2).fits(item) && !WindowStep.write(2, text: "a", replaces: true).fits(item))
 }
