@@ -24,34 +24,37 @@ extension Shortcut {
     }
 }
 
-/// Choose the keys by pressing them. Only this window sees the key press, and only while it waits for one.
-struct ShortcutsSheet: View {
+/// How SenseDive behaves on this Mac, and its shortcuts.
+struct GeneralPage: View {
     @ObservedObject var m: Model
-    @Environment(\.dismiss) private var dismiss
     @State private var monitor: Any?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Kısayollar").font(.title2.bold())
-            Text("Değiştirmek için düğmeye bas, sonra yeni tuşlara birlikte bas. Vazgeçmek için Esc’e bas.").foregroundStyle(.secondary)
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+        Form {
+            Section {
+                Toggle("Skydive açılınca paneli göster", isOn: $m.autoShow)
+                Toggle("Oturum açılınca SenseDive’ı başlat", isOn: Binding { m.loginItem != .off } set: { m.openAtLogin($0) })
+                if m.loginItem == .needsApproval { Button("Sistem Ayarları’nda onayla", action: LoginItem.openSystemSettings) }
+            }
+            Section {
+                Toggle(isOn: $m.shortcut) {
+                    Explained("Her yerde \(m.shortcut(for: .pause).title) ile duraklat", "Aynı tuş devam ettirir, okuma bitmişse yeniden okur.")
+                }
                 ForEach(ShortcutAction.allCases.filter { $0 != .ask || m.usesAskPanel }) { action in
-                    GridRow {
-                        Text(title(action))
+                    LabeledContent(title(action)) {
                         Button { m.recording == action ? stop() : record(action) } label: {
                             Text(m.recording == action ? String(localized: "Tuşlara bas…") : m.shortcut(for: action).title).frame(minWidth: 110)
                         }.accessibilityLabel(Text(title(action))).accessibilityValue(m.shortcut(for: action).title)
                     }
                 }
+                if let refusal = m.shortcutRefusal { Text(refusal).font(.callout).foregroundStyle(Color.orange) }
+                if m.hasOwnShortcuts { Button("Varsayılana dön") { stop(); m.resetShortcuts() } }
+            } header: { Text("Kısayollar") } footer: {
+                Text("Değiştirmek için düğmeye bas, sonra yeni tuşlara birlikte bas. Vazgeçmek için Esc’e bas. Cümle geçişi tuşları yalnızca okuma sürerken çalışır.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if let refusal = m.shortcutRefusal { Text(refusal).font(.callout).foregroundStyle(Color.orange) }
-            Text("Cümle geçişi tuşları yalnızca okuma sürerken çalışır.").font(.caption).foregroundStyle(.secondary)
-            HStack {
-                Button("Varsayılana dön") { stop(); m.resetShortcuts() }.disabled(!m.hasOwnShortcuts)
-                Spacer()
-                Button("Tamam") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-        }.fixedSize(horizontal: false, vertical: true).padding(24).frame(width: 465)
+        }
+        .formStyle(.grouped)
         .onDisappear(perform: stop)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in stop() }
     }
@@ -63,6 +66,7 @@ struct ShortcutsSheet: View {
         case .ask: "Claude’a sor"
         }
     }
+    /// Only this window sees the key press, and only while it waits for one.
     private func record(_ action: ShortcutAction) {
         stop()
         m.recording = action

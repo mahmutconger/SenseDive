@@ -53,8 +53,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // The panel exists now, so the app can take its Dock icon and menus.
         NSApp.setActivationPolicy(.regular)
         let content = NSHostingView(rootView: Console(m:model))
-        window = NSWindow(contentRect: NSRect(origin:.zero, size:content.fittingSize),
-                          styleMask:[.titled,.closable,.miniaturizable,.fullSizeContentView],
+        // The split view resets the window's own minimum, so it has to come from the frame in Console.
+        content.sizingOptions = .minSize
+        window = NSWindow(contentRect: NSRect(origin:.zero, size:Console.size),
+                          styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
                           backing:.buffered,defer:false)
         window.title = String(localized: "SenseDive • Ayarlar")
         window.titlebarAppearsTransparent = true
@@ -254,7 +256,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panelHiddenWithApp = false
     }
     @objc func togglePanel() { m.panelOpen ? hide() : present() }
-    @objc private func ask() { m.usesAskPanel ? askPanel.present() : m.openSetup() }
+    @objc private func ask() { m.usesAskPanel ? askPanel.present() : m.open(.assistant) }
     @objc func toggleAskPanel() { askPanel.isKeyWindow ? closeAskPanel() : askPanel.present() }
     private func closeAskPanel() {
         m.cancelListening()

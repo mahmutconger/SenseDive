@@ -79,10 +79,8 @@
 "Skydive kapalı" = "Skydive is closed";
 "Panel görünür" = "Panel visible";
 "Panel gizli" = "Panel hidden";
-"Yanıt biçimi" = "Reply mode";
 "Skydive açılınca paneli göster" = "Show the panel when Skydive opens";
 "Her yerde %@ ile duraklat" = "Pause in any app with %@";
-"Aynı tuş devam ettirir, okuma bitmişse yeniden okur. Okuma sürerken %@ önceki, %@ sonraki cümleye geçer." = "The same keys resume, or read again after the end. While reading, %@ goes to the previous sentence and %@ to the next.";
 "Oturum açılınca SenseDive’ı başlat" = "Open SenseDive at login";
 "Sistem Ayarları’nda onayla" = "Approve in System Settings";
 "Ses kulaklıktan çıkıyor." = "Sound goes to headphones.";
@@ -91,7 +89,6 @@
 "Ana dil" = "Main language";
 "Ses" = "Voice";
 "Bu dil için ses bulunamadı" = "No voice for this language";
-"Diller…" = "Languages…";
 "Diller ve sesler" = "Languages and voices";
 "Bir yanıt açıkça bu dillerden birindeyse seçtiğin sesle okunur. Kısa veya belirsiz yanıtlar ana dilde okunur." = "An answer that is clearly in one of these languages is read with the voice you choose. Short or unclear answers are read in the main language.";
 "Yeni sesleri Sistem Ayarları’ndaki Erişilebilirlik bölümünden indirebilirsin." = "You can download more voices in System Settings, under Accessibility.";
@@ -113,7 +110,6 @@
 "Temizle" = "Clear";
 
 /* Pronunciations */
-"Telaffuz…" = "Pronunciation…";
 "Telaffuz sözlüğü" = "Pronunciations";
 "Yanlış okunan sözcükleri ve nasıl okunacaklarını yaz. Ekrandaki yanıt değişmez." = "Enter words that are read wrong and how to say them in Turkish spelling. The answer on screen does not change.";
 "Yazılışı" = "Written";
@@ -151,7 +147,6 @@
 "Yazıyı büyüt" = "Larger text";
 
 /* Shortcuts */
-"Kısayollar…" = "Shortcuts…";
 "Kısayollar" = "Shortcuts";
 "Boşluk" = "Space";
 "Tuşlara bas…" = "Press keys…";
@@ -187,7 +182,6 @@
 "Tamam" = "Done";
 "Kurulum…" = "Setup…";
 "Bağlantılar" = "Connections";
-"Yok" = "None";
 "Adım %lld / %lld" = "Step %lld of %lld";
 "Geri" = "Back";
 "Devam" = "Continue";
@@ -197,7 +191,6 @@
 "Yanıtını SenseDive paneline yazar. Bir özel talimat gerekir." = "Types its answer into the SenseDive panel. Needs a custom instruction.";
 "Sohbette istediğinde yanıtını okutur." = "Has its answer read when you ask for it in a chat.";
 "Bitirdiği her işin son yanıtını okutur." = "Has the final answer of each finished turn read.";
-"Seçimini sonra buradan değiştirebilirsin." = "You can change this here later.";
 "Bağla" = "Connect";
 "Talimatı kopyala. ChatGPT’de Skydive ayarlarını aç, Custom instructions yanındaki Edit’e bas ve sona yapıştır. ChatGPT’nin genel özel talimatları yeterli olmayabilir." = "Copy the instruction. In ChatGPT, open Skydive settings, select Edit next to Custom instructions, and paste it at the end. Keep it in Turkish. ChatGPT’s general custom instructions may not be enough.";
 "Talimatı kopyala" = "Copy instruction";
@@ -314,3 +307,25 @@
 "Bir soru için adım sınırına ulaşıldı" = "Step limit for one question reached";
 "Bu pencerede tıklayıp yazabilsin" = "Let Claude click and type in this window";
 "Claude her adımı önce sorar, sen onaylamadan hiçbir şey yapılmaz. Her adımda pencerenin yeni metni de API’ye gider. Adından parola veya kart alanı olduğu anlaşılan yerlere yazamaz." = "Claude asks before each step, and nothing is done until you approve. The new text of the window also goes to the API at each step. It cannot type in places whose name suggests a password or card field.";
+"API hesabı" = "API account";
+"Adım adım kurulum" = "Step by step";
+"Anahtar ekle…" = "Add a key…";
+"Anahtarın yalnızca bu Mac’in Anahtar Zinciri’nde durur. Tutar tahminidir, kesin tutar Claude Console’dadır." = "Your key is only stored in the keychain of this Mac. The amount is an estimate. The Claude Console has the exact one.";
+"Aynı tuş devam ettirir, okuma bitmişse yeniden okur." = "The same keys continue, or read again after the end.";
+"Ayrı bir ses, yanıtın nereden geldiğini duyurur." = "With a voice of its own, you hear where an answer came from.";
+"Bağlar, sesi seçtirir ve ilk yanıtı bekler." = "Connects your sources, lets you choose a voice and waits for the first answer.";
+"Bu ay" = "This month";
+"Claude panelini kullan" = "Use the Claude panel";
+"Değiştirmek için düğmeye bas, sonra yeni tuşlara birlikte bas. Vazgeçmek için Esc’e bas. Cümle geçişi tuşları yalnızca okuma sürerken çalışır." = "To change one, click its button and press the new keys together. Press Esc to cancel. The keys for skipping sentences only work while something is read.";
+"Diğer diller" = "Other languages";
+"Genel" = "General";
+"Kısa veya belirsiz yanıtlar ana dilde okunur." = "Short or unclear answers are read in the main language.";
+"Kısayol" = "Shortcut";
+"Nasıl bağlanır?" = "How to connect";
+"Neler yapabilir?" = "What it can do";
+"SenseDive henüz hiçbir yere bağlı değil." = "SenseDive is not connected to anything yet.";
+"Seçimini sonra ayarlar penceresinden değiştirebilirsin." = "You can change this later in the settings window.";
+"Son yanıt %@ geldi." = "The last answer arrived at %@.";
+"Yanlış okunan sözcükleri ve nasıl okunacaklarını yaz. Ekrandaki yanıt değişmez. Büyük harfle yazılan sözcük yalnızca büyük harfli hâliyle bulunur. Kesme işaretinden sonraki ek korunur." = "Write words that are read wrongly and how they should sound. The answer on screen stays the same. A word in capitals is only found in capitals. A Turkish suffix after an apostrophe is kept.";
+"Yanıtlar" = "Answers";
+"Yeni yanıtlar burada görünür." = "New answers appear here.";

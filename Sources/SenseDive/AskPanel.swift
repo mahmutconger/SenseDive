@@ -86,7 +86,7 @@ struct AskView: View {
             if m.readsWindow, let app = m.frontApp { window(of: app) }
             HStack(spacing: 6) {
                 Text(status).foregroundStyle(problem == nil || listener.isOn || m.commandNote != nil ? Color.secondary : Color.orange).lineLimit(1)
-                if !assistant.hasKey { Button("Kurulum…", action: m.openSetup).controlSize(.small) }
+                if !assistant.hasKey { Button("Anahtar ekle…") { m.open(.assistant) }.controlSize(.small) }
                 Spacer()
                 if assistant.hasConversation {
                     Button("Yeni konu", action: assistant.forget).controlSize(.small)

@@ -169,7 +169,7 @@ struct ReceiverView: View {
             .overlay(RoundedRectangle(cornerRadius: 9)
                 .stroke(model.fieldFocused ? Palette.green : Color.primary.opacity(0.14)))
             if let body = model.panelText {
-                Button(action: model.settings) {
+                Button { model.open(.answers) } label: {
                     Text(model.showsEarlier ? String(localized: "Önceki: \(body)") : body).font(.system(size: model.textSize - 2)).lineLimit(1).frame(maxWidth: .infinity,alignment: .leading)
                 }.buttonStyle(.plain).help("Son yanıtı aç").frame(height: model.captionHeight)
             } else {
