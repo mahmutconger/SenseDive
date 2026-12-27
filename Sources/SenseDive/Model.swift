@@ -84,6 +84,15 @@ final class Model: ObservableObject {
         }
     }
     var claudeCodeChanged: () -> Void = {}
+    /// Also accept texts that Claude Desktop sends with the tool. Off until the user sets it up.
+    @Published var readsClaudeDesktop: Bool {
+        didSet {
+            store?.set(readsClaudeDesktop, forKey: "claudeDesktop")
+            claudeDesktopChanged()
+        }
+    }
+    var claudeDesktopChanged: () -> Void = {}
+    @Published private(set) var lastClaudeDesktopAnswer: Date?
     /// When the panel last got an answer, and whether it had the end mark. Never the text.
     @Published private(set) var lastPanelAnswer: (date: Date, hasEndMark: Bool)?
     @Published private(set) var lastClaudeCodeAnswer: Date?
@@ -178,6 +187,7 @@ final class Model: ObservableObject {
         autoShow = prefs?.object(forKey: "autoShow") as? Bool ?? true
         shortcut = prefs?.object(forKey: "shortcut") as? Bool ?? true
         readsClaudeCode = prefs?.bool(forKey: "claudeCode") ?? false
+        readsClaudeDesktop = prefs?.bool(forKey: "claudeDesktop") ?? false
         // The offline check always reads Turkish.
         readsOtherLanguages = prefs.map { $0.object(forKey: "otherLanguages") as? Bool ?? true } ?? false
         pronunciations = prefs?.data(forKey: "pronunciations")
@@ -279,6 +289,10 @@ final class Model: ObservableObject {
         lastClaudeCodeAnswer = .now
         submit(answer.text, from: .claudeCode(session: answer.session))
     }
+    func receive(_ request: SpeechRequest) {
+        lastClaudeDesktopAnswer = .now
+        submit(request.text, from: .claudeDesktop)
+    }
 
     func refreshVoices() {
         var ids = Set<String>()
@@ -334,7 +348,8 @@ final class Model: ObservableObject {
                 return extend(text, from: source)
             }
         }
-        if source.sendsWholeAnswers, readsAnswer, session.current?.source != source { return hold(text, from: source) }
+        // A newer turn of the same session replaces the older one. Texts from Claude Desktop may belong to different chats.
+        if source.sendsWholeAnswers, readsAnswer, session.current?.source != source || source == .claudeDesktop { return hold(text, from: source) }
         do {
             let spoken = try session.submit(text, from: source)
             flow.submitted(from: source)
@@ -512,7 +527,7 @@ final class Model: ObservableObject {
     /// Falls back to the main language, so a missing voice never makes an answer silent.
     private func voice(for part: Part) -> (voice: AVSpeechSynthesisVoice, code: String)? {
         // A sample says whose voice it is. Otherwise the answer on screen does.
-        let ownVoice = part.language == nil ? session.current?.source.sendsWholeAnswers == true : part.forClaudeCode
+        let ownVoice = part.language == nil ? session.current?.source.isClaudeCode == true : part.forClaudeCode
         func voice(in language: ReadingLanguage) -> AVSpeechSynthesisVoice? {
             (ownVoice ? claudeCodeVoice(in: language) : nil) ?? self.voice(in: language)
         }
@@ -603,7 +618,7 @@ final class Model: ObservableObject {
     /// Voice-only mode hides the text here too.
     func title(_ answer: Answer) -> String {
         let time = answer.date.formatted(date: .omitted, time: .standard)
-            + (answer.source.sendsWholeAnswers ? " · Claude Code" : "")
+            + (answer.source.name.map { " · " + $0 } ?? "")
         guard mode.showsBody else { return time }
         let text = (answer.reply.narration.isEmpty ? answer.reply.original : answer.reply.narration)
             .replacingOccurrences(of: "\n", with: " ")

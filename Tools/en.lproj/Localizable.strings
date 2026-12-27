@@ -149,6 +149,17 @@
 "Buradan oku" = "Read from here";
 "Bir cümleden başlatmak için sağ tıkla ve “Buradan oku”yu seç." = "To start at a sentence, right-click it and choose “Read from here”.";
 
+/* Claude Desktop */
+"Claude Desktop…" = "Claude Desktop…";
+"Claude Desktop bağlantısı açılamadı" = "Could not open the Claude Desktop connection";
+"Claude Desktop ile kullan" = "Use with Claude Desktop";
+"1. Claude uygulamasında Settings, Developer, Edit Config yolunu izle ve bu metni açılan dosyaya ekle. Dosyada “mcpServers” bölümü varsa yalnızca “sensedive” kısmını onun içine ekle." = "1. In the Claude app, go to Settings, Developer, Edit Config and add this text to the file. If it already has an “mcpServers” section, add only the “sensedive” part inside it.";
+"2. Claude uygulamasını tamamen kapatıp yeniden aç. Sonra sorunun sonuna “yanıtını SenseDive ile oku” yaz." = "2. Quit the Claude app completely and open it again. Then end a question with “read your answer with SenseDive”.";
+"Claude yalnızca okunmasını istediğin metni gönderir. Aracı atlayabilir veya metni biraz değiştirebilir. Sohbetlerin SenseDive’a açılmaz." = "Claude sends only the text you want to hear. It may skip the tool or change the words slightly. SenseDive cannot see your chats.";
+"Claude Desktop’ın gönderdiği metinleri oku" = "Read texts that Claude Desktop sends";
+"Claude Desktop’tan son metin %@ geldi." = "Claude Desktop last sent a text at %@.";
+"Claude Desktop’tan henüz metin gelmedi." = "Nothing from Claude Desktop yet.";
+
 /* Volume and text size */
 "Ses düzeyi" = "Volume";
 "Mac’in ses düzeyine göre. Sonraki okumada geçerli olur." = "Relative to your Mac’s volume. Takes effect with the next reading.";
